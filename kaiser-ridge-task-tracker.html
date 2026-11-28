@@ -1894,7 +1894,7 @@
         </div>
         <button id="account-btn" onclick="accountAction()" style="flex-shrink:0;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 14px;cursor:pointer;color:var(--text);font-size:15px;font-weight:600;">Sign in</button>
       </div>
-      <div class="settings-note" id="account-note" style="margin-top:8px">Your work is saved on this device. Signing in backs it up and lets it reach your other devices.</div>
+      <div class="settings-note" id="account-note" style="margin-top:8px">Your work is saved on this device. Signing in keeps a copy of it in your account.</div>
     </div>
 
     <!-- ══════ SYNC (M1/S3) — kv mirror, outbox, delta pull ══════ -->
@@ -2057,14 +2057,15 @@
     <!-- collapsed by default: everyday things stay in the open, the rest is one tap away -->
     <div style="margin-top:16px;">
       <div onclick="toggleSetGroup('conn')" style="display:flex;align-items:center;gap:10px;padding:15px 16px;background:var(--card);border:1px solid var(--border);border-radius:14px;cursor:pointer;">
-        <span style="font-size:18px;">🔌</span>
+        <span style="font-size:18px;"><span data-feature="sheet-link">🔌</span><span data-feature-off="sheet-link" style="display:none;">ℹ️</span></span>
         <div style="flex:1;min-width:0;">
-          <div style="font-size:15px;font-weight:600;color:var(--text);">Connections</div>
-          <div style="font-size:12px;color:var(--subtext);margin-top:2px;">Your Google Sheet link. Optional.</div>
+          <div style="font-size:15px;font-weight:600;color:var(--text);"><span data-feature="sheet-link">Connections</span><span data-feature-off="sheet-link" style="display:none;">App version</span></div>
+          <div style="font-size:12px;color:var(--subtext);margin-top:2px;"><span data-feature="sheet-link">Your Google Sheet link. Optional.</span><span data-feature-off="sheet-link" style="display:none;">Check which version you have</span></div>
         </div>
         <span id="setgrp-conn-chev" style="color:var(--subtext);font-size:17px;">›</span>
       </div>
       <div id="setgrp-conn" style="display:none;">
+    <div data-feature="sheet-link">
     <div class="settings-section" style="margin-top:16px">
       <div class="settings-row">
         <div class="settings-label">Google Sheet Web App URL</div>
@@ -2077,6 +2078,7 @@
       To enable Google Sheets sync, deploy a Google Apps Script as a Web App from your spreadsheet.
       See the setup guide below. Once deployed, paste the URL above.
     </div>
+    </div><!-- /sheet-link -->
 
     <div data-feature="maps-key">
     <div class="settings-section" style="margin-top:16px">
@@ -2092,8 +2094,10 @@
     </div>
     </div><!-- /maps-key -->
 
+    <div data-feature="sheet-link">
     <button class="btn-sync" onclick="syncToSheet()">⬆ Sync Now</button>
     <div class="settings-note" style="margin-top:6px;">Entries sync automatically about 5 minutes after clock-out — tap this only to push them straight away.</div>
+    </div><!-- /sheet-link -->
     <div data-feature="old-tools">
     <button class="btn-sync" style="background:#FF9500; margin-top:8px;" onclick="repushMissingEntries()">♺ Re-push Missing Entries</button>
     <div class="settings-note" style="margin-top:6px;">Finds any entries that never made it into the sheet and pushes just those — won't duplicate rows that are already there.</div>
@@ -2140,7 +2144,10 @@
     <div class="settings-section" style="margin-top:16px">
       <div class="settings-row" style="flex-direction:column; align-items:flex-start; gap:8px;">
         <div class="settings-label" style="font-weight:600;">Backup &amp; Restore</div>
-        <div style="font-size:13px; color:var(--subtext); line-height:1.6;">
+        <div data-feature-off="sheet-link" style="display:none; font-size:13px; color:var(--subtext); line-height:1.6;">
+          Your jobs, tasks, settings and timesheets are saved on this phone. Tap Export Backup to keep a copy as a file, and Restore from Backup File to bring it back.
+        </div>
+        <div data-feature="sheet-link" style="font-size:13px; color:var(--subtext); line-height:1.6;">
           Your jobs, tasks, guides, settings, and entries are saved only on this device.
           Every clock-out automatically sends a full backup to Google Drive (“KR App Backups” folder) —
           notes, pins, timesheets, settings, the lot. Lost or wiped phone? Install the app, set Your Name
@@ -2156,7 +2163,7 @@
          with the backup tools because that is where someone goes when they are
          trying to get something back. -->
     <button class="btn-sync" style="background:#5856d6; margin-top:8px;" onclick="openRepairHistory()">🔧 Reconnect Lost Task History</button>
-    <button class="btn-sync" style="background:var(--green); margin-top:8px;" onclick="restoreFromDriveBackup()">☁️ Restore from Drive Backup</button>
+    <button data-feature="sheet-link" class="btn-sync" style="background:var(--green); margin-top:8px;" onclick="restoreFromDriveBackup()">☁️ Restore from Drive Backup</button>
     <button class="btn-sync" style="background:var(--subtext); margin-top:8px;" onclick="triggerRestoreBackup()">⟲ Restore from Backup File</button>
     <input type="file" id="restore-file-input" accept="application/json,.json" style="display:none;" onchange="restoreBackupFromFile(event)">
     <!-- 🩺 One tap captures the app's whole state for a bug report. Born 12 Aug 2026:
@@ -2594,13 +2601,17 @@
   <div style="position:absolute;inset:0;max-width:430px;margin:0 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 44px) 24px calc(env(safe-area-inset-bottom) + 32px);">
     <div style="text-align:center;font-size:44px;line-height:1;margin-bottom:10px;">🔑</div>
     <div style="text-align:center;font-size:24px;font-weight:700;color:var(--text);">Sign in to Groovework</div>
-    <div style="text-align:center;font-size:15px;color:var(--subtext);line-height:1.6;margin:10px 0 26px;">Your work stays on this device either way. An account is what lets it reach your other devices — and your team.</div>
+    <div style="text-align:center;font-size:15px;color:var(--subtext);line-height:1.6;margin:10px 0 26px;">Your work stays on this device either way. Signing in keeps a copy of it in your account.</div>
 
+    <!-- v546: Sign in with Apple, iPhone app only. Still the placeholder from the first-run
+         screens until the iPhone build connects it (gwoSignInApple). -->
+    <button data-native-only onclick="gwoSignInApple()" style="display:none;width:100%;background:#000;border:none;border-radius:14px;padding:16px;margin-bottom:10px;cursor:pointer;color:#fff;font-size:16px;font-weight:600;"> Sign in with Apple</button>
     <button onclick="signInGoogle()" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:18px;cursor:pointer;color:var(--text);font-size:16px;font-weight:600;">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1c4.1-3.8 6.6-9.4 6.6-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.2-2.9.7-4.2v-5.7H4.5A22 22 0 0 0 2 24c0 3.6.9 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>
       Continue with Google
     </button>
 
+    <div data-feature="email-signin">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
       <div style="flex:1;height:1px;background:var(--border);"></div>
       <div style="font-size:12px;color:var(--subtext);">or</div>
@@ -2609,6 +2620,7 @@
 
     <input id="signin-email" type="email" placeholder="you@example.com" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:16px;margin-bottom:10px;">
     <button onclick="signInEmail()" style="display:block;width:100%;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px;cursor:pointer;color:var(--text);font-size:16px;font-weight:600;">Email me a sign-in link</button>
+    </div><!-- /email-signin -->
 
     <button onclick="closeModal('modal-signin')" style="display:block;width:100%;background:none;border:none;padding:18px;margin-top:8px;cursor:pointer;color:var(--subtext);font-size:15px;">Not now</button>
     <div style="font-size:12px;color:var(--subtext);text-align:center;margin-top:4px;">You can sign in any time from Settings.</div>
@@ -3934,7 +3946,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.545';
+const APP_VERSION = '2026-06-21.546';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -4089,6 +4101,19 @@ async function _sb(path, opts = {}, _retried) {
   _sbLastFail = null; _sbLastCode = 0; _sbLastWhere = '';
   if (res.status === 204) return [];
   try { return await res.json(); } catch (e) { return []; }
+}
+
+// ── 📵 THE ONE GATE TO THE GOOGLE SHEET (v546) ──────────────────────────────
+// Every place that talks to the person's own Apps Script reads the link through
+// here. While 'sheet-link' is hidden (the iPhone app, at launch) it answers "no
+// Sheet", so nothing can reach a Sheet or Drive, even with a link already saved or
+// pulled down from the account. The link itself is kept, so switching the feature
+// back on brings everything back. Read the raw value only to fill the Settings box.
+function _sheetUrl() {
+  let hidden;
+  try { hidden = featureHidden('sheet-link'); }
+  catch (e) { hidden = _gwNative(); }   // too early in boot for the register: the iPhone app stays closed
+  return hidden ? '' : (localStorage.getItem('kr_sheet_url') || '');
 }
 
 function signInGoogle() {
@@ -5093,7 +5118,7 @@ function gwoRender() {
     main = `<div class="gwo-hero">${_gwIcon('check')}</div>` + head('Good call. You’re about to find out when your day really ends.', 'Groovework learns how long your work really takes and tells you when you’ll finish.');
     foot = btn('Let’s go', 'gwoNext()');
   } else if (s === 'signin') {
-    main = `<div class="gwo-hero">${_gwIcon('cloud')}</div>` + head('Save your times as you go', 'Your times sync to your account so you won’t lose them if you change phones.');
+    main = `<div class="gwo-hero">${_gwIcon('cloud')}</div>` + head('Save your times as you go', 'Sign in to keep a copy of your times in your account.');
     foot = (_gwNative() ? `<button class="gwo-btn gwo-apple" onclick="gwoSignInApple()"> Sign in with Apple</button>` : '')
       + `<button class="gwo-btn gwo-google" onclick="gwoSignInGoogle()">Sign in with Google</button>`
       + `<div class="gwo-link" onclick="gwoNext()">Not now</div>`;
@@ -5937,6 +5962,66 @@ function _learnTaskOrderOnClockOut(job) {
     }
   } catch (e) {}
 }
+// 🌙 WHICH DAY A CLOCK-OUT TIME IS ON (v546, Lincoln 29 Nov 2026). "HH:MM" is today,
+// unless that is still to come and the clock was already running at that time
+// yesterday: then it is yesterday (a clock left running overnight, set back to when
+// you really stopped). confirmTime makes the same call before it gets here.
+function _clockOutEpoch(hhmm, nowMs, startMs) {
+  const now = new Date(nowMs);
+  const [h, m] = String(hhmm).split(':').map(Number);
+  let t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();
+  if (t > nowMs && startMs && t - 86400000 >= startMs) t -= 86400000;
+  return t;
+}
+// ⏱ A SAVED TIMESHEET'S TASK TIMES FOLLOW ITS FINISH (v546). Lincoln, 29 Nov 2026:
+// the clock ran overnight, he set the finish back to 10:09 pm in the timesheet, and the
+// hours said 3.02h while the task still said 10h 10m (ticked at 6:15 am) and fed that
+// into the learned times. Editing only ever recomputed the hours. So on save, any task
+// or step ticked after the finish is pulled back to it, exactly as clock-out does, and
+// the folded task lines in the notes are rewritten to match. A finish earlier in the
+// day than the start is the next morning. Returns what changed, or null.
+// ⚠️ Only for an entry whose date was NOT changed in the same edit: the ticks carry
+// real dates, so moving the day would put every one of them "after the finish".
+function _fitEntryTicksToFinish(e) {
+  if (!e || !e.clockOut) return null;
+  const list = Array.isArray(e.checklist) ? e.checklist : [];
+  const steps = Array.isArray(e.steps) ? e.steps : [];
+  if (!list.length && !steps.length) return null;
+  const inMs = _entryClockInEpoch(e);
+  if (inMs == null) return null;
+  const d0 = new Date(inMs), [oh, om] = String(e.clockOut).split(':').map(Number);
+  let outMs = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate(), oh, om, 0).getTime();
+  if (outMs < inMs - 60000) outMs += 86400000;          // finished after midnight
+  const cap = new Date(outMs).toISOString();
+  // The finish is a whole minute (clock-out drops the seconds), so a tick inside that
+  // minute is not late, and an old timesheet re-saved is not nudged by a few seconds.
+  const late = d => { const v = new Date(d && d.at).getTime(); return isFinite(v) && v >= outMs + 60000; };
+  const ats = list.map(d => new Date(d && d.at).getTime()).filter(isFinite);
+  const allLate = ats.length > 0 && Math.min(...ats) >= outMs + 60000;
+  let moved = 0;
+  const fixed = arr => arr.map(d => { if (!late(d)) return d; moved++; return Object.assign({}, d, { at: cap }); });
+  const checklist = fixed(list), stepsOut = fixed(steps);
+  if (!moved) return null;
+  // Rewrite the folded "[6:15 am] (10h 10m) Task" lines from the new tick times. Each
+  // line is matched to its tick by task and lap, in order; a line with no tick (a
+  // carried one) is left exactly as it was.
+  const dur = _entryChecklistDurations(Object.assign({}, e, { checklist }), true);
+  const used = new Set();
+  const notes = String(e.notes || '').split('\n').map(line => {
+    const m = /^\[[^\]]*\] \((?:\d+h \d+m|\d+m)\) (?:Lap (\d+) · )?(.*)$/.exec(line);
+    if (!m) return line;
+    const lap = m[1] || '', rest = m[2];
+    const i = checklist.findIndex((d, k) => !used.has(k) && d && d.item && String(d.rep || d.lap || '') === lap
+      && (rest === d.item || rest.indexOf(d.item + ' — ') === 0));
+    if (i < 0) return line;
+    used.add(i);
+    const d = checklist[i], min = dur[_occKey(d)];
+    if (!isFinite(min)) return line;
+    const t = new Date(d.at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true });
+    return '[' + t + '] (' + fmtMin(min) + ') ' + (lap ? 'Lap ' + lap + ' · ' : '') + rest;
+  }).join('\n');
+  return { checklist, steps: stepsOut, notes, moved, allLate };
+}
 // Pull every completion stamped after `endMs` back to it — tasks, to-dos and
 // steps alike. Used when clocking out earlier than the last tick, so nothing in
 // the entry sits outside the session (and no task can out-run the session length).
@@ -5958,11 +6043,13 @@ function clockOut(overrideTime) {
   // the clock-out back to when you actually stopped) otherwise leaves a task
   // stamped outside the session, with a duration longer than the session itself.
   let endMs = Date.now();
-  if (overrideTime) {
-    const now = new Date();
-    const [h, m] = overrideTime.split(':').map(Number);
-    endMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();
-  }
+  if (overrideTime) endMs = _clockOutEpoch(overrideTime, Date.now(), clockState.startMs);
+  // 🎯 The 🎯 locks at the first tick (_runPlanStarted). If even the first tick came
+  // AFTER the real finish, the clock was running on nothing when it locked, and the
+  // target followed it through the night (29 Nov 2026: "10h 10m target · 3h 01m actual
+  // · 7h 09m ahead"). A target like that is worse than none, so it is left off.
+  const _ticksAt = (clockState.checklistDone || []).filter(d => d && !d.carried).map(d => new Date(d.at).getTime()).filter(isFinite);
+  const _targetStale = _ticksAt.length > 0 && Math.min(..._ticksAt) > endMs;
   _clampCompletionsTo(endMs);
   // 🎯 CLOCKING OUT PART WAY THROUGH (v543, Lincoln 26 Nov 2026: "Household chores says I was
   // 42 minutes ahead ... I don't think I was"). The 🎯 is when the WHOLE job should finish.
@@ -6026,7 +6113,7 @@ function clockOut(overrideTime) {
   // the finish, so it would always read "on target".
   let targetMins = null;
   try {
-    if (clockState.targetMs && _runPlanStarted()) {
+    if (clockState.targetMs && _runPlanStarted() && !_targetStale) {
       const tgt = clockState.targetMs + Math.max(0, breakTotal - (clockState.targetBreakMs0 || 0) - _targetPlannedCreditMs());
       const t = Math.round(durationHours * 60 - ((_projFinMs || endMs) - tgt) / 60000);   // v543: 🏁 at clock-out when work was left
       if (t > 0) targetMins = t;
@@ -6110,7 +6197,7 @@ function clockOut(overrideTime) {
   // If calendar sync is in use, silently refresh that day so the ▶ live
   // event becomes the ✓ completed one (clockState is now null, so the live
   // item drops out and the new entry is included).
-  if (localStorage.getItem('kr_cal_used') === '1' && localStorage.getItem('kr_sheet_url')) {
+  if (localStorage.getItem('kr_cal_used') === '1' && _sheetUrl()) {
     syncCalendarForDate(entry.date, { silent: true });
   }
   const breakStr = entry.break > 0 ? ` (${(entry.break * 60).toFixed(0)}min break)` : '';
@@ -10661,7 +10748,11 @@ function saveEntry() {
   if (clockIn && clockOut) {
     const [ih, im] = clockIn.split(':').map(Number);
     const [oh, om] = clockOut.split(':').map(Number);
-    duration = Math.max(0, ((oh * 60 + om) - (ih * 60 + im)) / 60 - breakH);
+    // 🌙 v546: a finish earlier in the day than the start is the next morning. This
+    // used to come out as 0 hours for any timesheet that ran past midnight.
+    let span = (oh * 60 + om) - (ih * 60 + im);
+    if (span < 0) span += 24 * 60;
+    duration = Math.max(0, span / 60 - breakH);
   }
 
   if (editingId === 'active') {
@@ -10688,14 +10779,31 @@ function saveEntry() {
     // Edit existing
     const idx = entries.findIndex(e => e.id === editingId);
     if (idx >= 0) {
-      entries[idx] = {
-        ...entries[idx],
+      const was = entries[idx];
+      const next = {
+        ...was,
         location, frequency, group, task, tool, projectId, projectStepId, notes,
         clockIn, clockOut, break: breakH,
         date: dateFormatted,
         durationHours: parseFloat(duration.toFixed(2)),
         synced: false,
       };
+      // v546: a moved start is the start the task times are measured from. The
+      // second-precise startMs would otherwise keep measuring from the old one.
+      if (clockIn !== was.clockIn && dateFormatted === was.date) delete next.startMs;
+      // ⏱ v546: task times follow a moved finish (see _fitEntryTicksToFinish). Runs on
+      // every save, so a timesheet saved wrong before this fix is put right by opening it
+      // and tapping Save. Nothing moves when every tick is already inside the times.
+      if (dateFormatted === was.date) {
+        const fit = _fitEntryTicksToFinish(next);
+        if (fit) {
+          next.checklist = fit.checklist; next.steps = fit.steps; next.notes = fit.notes;
+          // The 🎯 locked at the first tick; if that came after the real finish, it
+          // followed the clock through the night and means nothing (same rule as clockOut).
+          if (fit.allLate) delete next.targetMins;
+        }
+      }
+      entries[idx] = next;
     }
   } else if (_creatingManual) {
     // Manual completed entry built straight from the form's times
@@ -10730,7 +10838,10 @@ function saveEntry() {
 
 function deleteEntry() {
   if (!editingId || editingId === 'active') return;
-  if (!confirm('Delete this entry?')) return;
+  // v546 (Lincoln, 28 Nov 2026): say plainly that a delete is for good. The 5-minute undo
+  // banner below is the only way back, and once the server rule lands the account's
+  // copies go too.
+  if (!confirm('Delete this timesheet?\n\nIt will be permanently deleted and can\'t be recovered. You can undo it from the top of Timesheets for 5 minutes only.')) return;
   const removed = entries.find(e => e.id === editingId);
   entries = entries.filter(e => e.id !== editingId);
   saveEntries();
@@ -10743,7 +10854,7 @@ function deleteEntry() {
   closeModal('modal-task');
   renderTimesheets();
   updateSummary();
-  showToast('Entry deleted — restore it from the top of Timesheets');
+  showToast('Timesheet deleted. Undo it from the top of Timesheets within 5 minutes.');
 }
 
 // Bring back the most recently deleted timesheet entry (kept 48h, last 20)
@@ -11848,7 +11959,14 @@ function confirmTime(choice) {
     const now = new Date();
     const [h, m] = timeStr.split(':').map(Number);
     const chosen = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
-    if (chosen > now) {
+    // 🌙 A CLOCK LEFT RUNNING OVERNIGHT (v546, Lincoln 29 Nov 2026). At 6:15 am, a
+    // clock-out of 10:09 pm means LAST NIGHT, not tonight. It used to be read as tonight,
+    // "in the future", and quietly clamped to 6:15 am, so the hours ran all night. If the
+    // clock was already running at that time yesterday, take yesterday. clockOut() reads
+    // the time the same way (_clockOutEpoch).
+    const _overnight = _timeModalMode === 'out' && chosen > now && clockState && clockState.startMs
+      && chosen.getTime() - 86400000 >= clockState.startMs;
+    if (chosen > now && !_overnight) {
       timeStr = now.toTimeString().slice(0, 5);
       showToast('Clamped to current time');
     }
@@ -12069,7 +12187,7 @@ async function _pushEntryToSheet(url, entry) {
 }
 
 async function syncToSheet() {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('No Web App URL set'); return; }
 
   const unsynced = entries.filter(e => !e.synced).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
@@ -12122,7 +12240,7 @@ function _sheetKey(date, ci, co, task) {
 // date+clock-in+clock-out+task). Re-queues only the genuinely missing ones, so
 // it never creates duplicates of rows already there.
 async function repushMissingEntries() {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('No Web App URL set'); return; }
   showToast('Checking the sheet…');
   let sheetKeys;
@@ -12162,7 +12280,7 @@ function _normTime(t) { // → HH:MM (24h), '' if blank
   return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
 }
 async function importFromSheet() {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('No Web App URL set'); return; }
   showToast('Reading the sheet…');
   let rows;
@@ -12249,7 +12367,7 @@ let _autoSyncing = false;
 async function autoSyncPending() {
   if (_autoSyncing) return;
   await _kvReady;   // entries must be fully loaded before judging what's unsynced
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   const now = Date.now();
   const due = entries.filter(e => !e.synced &&
@@ -13338,7 +13456,7 @@ async function syncNow(quiet) {
       if (pulled) { pulled.seen += rec.seen; pulled.applied += rec.applied; }
     } catch (err) {
       console.warn('[sync]', err);
-      _syncSetState({ lastError: 'Sync hit a problem — your work is safe on this device' });
+      _syncSetState({ lastError: 'Sync hit a problem. Your work is safe on this device.' });
       if (!quiet) showToast(_sbFailWords());
       return null;
     }
@@ -13644,7 +13762,7 @@ async function _recPush(name) {
   // v522: only with a Google Sheet linked. Without one there is nowhere to upload to,
   // and the pictures stay on the phone by design (_recWirePayload), so they are not
   // "stuck" and must not be reported as an error on every sync.
-  if (typeof _notePhotos === 'function' && typeof _uploadPhoto === 'function' && localStorage.getItem('kr_sheet_url')) {
+  if (typeof _notePhotos === 'function' && typeof _uploadPhoto === 'function' && _sheetUrl()) {
     const all = desc.read() || [];
     let rewrote = false;
     for (const rec of all) {
@@ -13677,43 +13795,80 @@ async function _recPush(name) {
   const byId = {};
   (desc.read() || []).forEach(r => { const id = desc.idOf(r); if (id) byId[id] = r; });
 
-  let pushed = 0;
-  for (let i = 0; i < ids.length; i += _SYNC_BATCH) {
-    const slice = ids.slice(i, i + _SYNC_BATCH);
-    const rows = slice.map(id => {
-      const rec = byId[id];
-      // ⭐ A LEDGER never reuses a row id — every push is a new revision, and the
-      // table has no UPDATE policy to fall back on. Everything else upserts on the
-      // record's own id, which is what makes a re-push idempotent.
-      const row = { id: desc.ledger ? desc.rowId(id) : id, org_id: org.id,
-                    payload: rec ? _recWirePayload(desc.payloadOf ? desc.payloadOf(rec) : rec) : {} };
-      if (!desc.ledger) row.deleted_at = null;
-      if (desc.scope === 'user') row.user_id = uid;
-      // Columns the table carries in its own right (task_notes.task_id). A DELETED
-      // record has none to read, so use the last-known columns captured by
-      // _recScan when it vanished — otherwise the tombstone goes up with an empty
-      // job name and nothing records which job the to-do belonged to.
-      if (desc.colsOf) Object.assign(row, rec ? desc.colsOf(rec) : (mine[id].cols || desc.colsOf({})));
-      // A delete keeps the row and stamps it. The payload is left as whatever we
-      // last held so the record can still be described after it is gone.
-      const _gone = mine[id].op === 'del' || !byId[id];
-      if (_gone) { if (desc.ledger) row.deleted = true; else row.deleted_at = new Date().toISOString(); }
-      return row;
-    });
-    const res = await _sb('/rest/v1/' + desc.table, {
-      method: 'POST',
-      headers: { 'Prefer': (desc.ledger ? 'return=minimal' : 'resolution=merge-duplicates,return=minimal') },
-      body: JSON.stringify(rows),
-    });
-    if (res === null) { _syncSetState({ lastError: _sbFailWords() }); return pushed; }
-    // Clear only what actually went, and only if it has not been written again
-    // while the request was in flight — otherwise that edit is lost silently.
+  // ⭐⭐ EVERY ROW IN ONE SEND CARRIES EXACTLY THE SAME KEYS (v546). The server
+  // refuses a send whose rows differ in their keys (PostgREST PGRST102, a 400), and
+  // a deleted timesheet used to carry `deleted` while the others did not, and could
+  // lose `entry_id` when its last-known columns were missing. Ethan's phone hit it
+  // on 20 Sep and Lincoln's on signing back in on 28 Nov: "400 on entries", and no
+  // timesheet sent since. So the table's columns are always all present here.
+  const rowFor = id => {
+    const rec = byId[id];
+    // ⭐ A LEDGER never reuses a row id — every push is a new revision, and the
+    // table has no UPDATE policy to fall back on. Everything else upserts on the
+    // record's own id, which is what makes a re-push idempotent.
+    const row = { id: desc.ledger ? desc.rowId(id) : id, org_id: org.id,
+                  payload: rec ? _recWirePayload(desc.payloadOf ? desc.payloadOf(rec) : rec) : {} };
+    if (desc.ledger) row.deleted = false; else row.deleted_at = null;
+    if (desc.scope === 'user') row.user_id = uid;
+    // Columns the table carries in its own right (task_notes.task_id). A DELETED
+    // record has none to read, so use the last-known columns captured by
+    // _recScan when it vanished — otherwise the tombstone goes up with an empty
+    // job name and nothing records which job the to-do belonged to.
+    if (desc.colsOf) Object.assign(row, desc.colsOf({}), rec ? desc.colsOf(rec) : (mine[id].cols || {}));
+    // The outbox id IS the timesheet's own id, so a ledger row can always say which
+    // timesheet it revises, deleted or not.
+    if (desc.ledger) row.entry_id = id;
+    if (desc.scope === 'user') row.user_id = uid;   // after colsOf: always the person sending
+    // A delete keeps the row and stamps it. The payload is left as whatever we
+    // last held so the record can still be described after it is gone.
+    const _gone = mine[id].op === 'del' || !byId[id];
+    if (_gone) { if (desc.ledger) row.deleted = true; else row.deleted_at = new Date().toISOString(); }
+    // A key whose value is undefined vanishes in JSON, which is a different key set.
+    Object.keys(row).forEach(k => { if (row[k] === undefined) row[k] = null; });
+    return row;
+  };
+  const send = rows => _sb('/rest/v1/' + desc.table, {
+    method: 'POST',
+    headers: { 'Prefer': (desc.ledger ? 'return=minimal' : 'resolution=merge-duplicates,return=minimal') },
+    body: JSON.stringify(rows),
+  });
+  // Clear only what actually went, and only if it has not been written again
+  // while the request was in flight — otherwise that edit is lost silently.
+  const clear = sent => {
     const now = _recRead(KR_REC_OUTBOX, '{}');
     const cur = now[name] || {};
-    slice.forEach(id => { if (cur[id] && mine[id] && cur[id].at === mine[id].at) delete cur[id]; });
+    sent.forEach(id => { if (cur[id] && mine[id] && cur[id].at === mine[id].at) delete cur[id]; });
     now[name] = cur; _recWrite(KR_REC_OUTBOX, now);
-    pushed += slice.length;
+  };
+
+  // ⭐⭐ ONE REFUSED SEND NEVER HOLDS BACK THE REST (v546). A refused send used to
+  // stop the push, and the next sync started with the very same send, so one bad
+  // row blocked every timesheet queued after it, for weeks, with nothing saying
+  // so beyond one grey line. Now a refused send is retried one row at a time:
+  // the good ones go, only the row the server refuses stays queued (and is tried
+  // again next sync), and the status line says how many. Offline or a dead
+  // sign-in still stop at once, because then nothing else would get through either.
+  // A refused send inserts nothing (one statement), so re-sending its rows one by
+  // one can never make a duplicate.
+  let pushed = 0, refused = 0, refusedWhy = '';
+  const stop = () => { _syncSetState({ lastError: _sbFailWords() }); return pushed; };
+  for (let i = 0; i < ids.length; i += _SYNC_BATCH) {
+    const slice = ids.slice(i, i + _SYNC_BATCH);
+    const rows = slice.map(rowFor);
+    const res = await send(rows);
+    if (res !== null) { clear(slice); pushed += slice.length; continue; }
+    if (_sbLastFail !== 'server') return stop();
+    if (!refusedWhy) refusedWhy = _sbLastCode + (_sbLastWhere ? ' on ' + _sbLastWhere : '');
+    if (slice.length === 1) { refused++; continue; }
+    for (let j = 0; j < slice.length; j++) {
+      const one = await send([rows[j]]);
+      if (one !== null) { clear([slice[j]]); pushed++; continue; }
+      if (_sbLastFail !== 'server') return stop();
+      refused++;
+    }
   }
+  if (refused) _syncSetState({ lastError: 'The server refused ' + refused + (refused === 1 ? ' change' : ' changes')
+    + (refusedWhy ? ' (' + refusedWhy + ')' : '') + '. Kept on this phone and tried again next sync.' });
   return pushed;
 }
 
@@ -14171,13 +14326,17 @@ function renderSyncUI() {
   const pend = syncPending();
   const when = t => { if (!t) return 'never'; const m = Math.round((Date.now() - new Date(t).getTime()) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; };
   const st = document.getElementById('sync-state');
-  if (st) st.textContent = s.lastError ? s.lastError
-    : (pend ? pend + ' change' + (pend === 1 ? '' : 's') + ' waiting to send'
-            : 'Up to date · sent ' + when(s.lastPush));
+  // v546: an error no longer hides how much is still waiting behind it.
+  const waitingWords = pend ? _fmtN(pend) + ' change' + (pend === 1 ? '' : 's') + ' waiting to send' : '';
+  if (st) st.textContent = s.lastError ? s.lastError + (pend ? ' ' + waitingWords + '.' : '')
+    : (pend ? waitingWords : 'Up to date · sent ' + when(s.lastPush));
+  // v546: this said timesheets "still stay on this phone until the next stage",
+  // written before timesheets synced (v334) and never updated. Plans never sync
+  // (kr_planner is never-sync since v317), so they are named as staying.
   const note = document.getElementById('sync-note');
   if (note) note.textContent = syncHydrateOn()
-    ? 'Your job library, plans and settings sync with your other devices. Timesheets, notes and to-dos still stay on this phone until the next stage.'
-    : 'Sending only. This device uploads its changes, and does not yet apply changes from elsewhere' + (s.waiting ? ' — ' + s.waiting + ' waiting' : '') + '.';
+    ? 'Your job library, settings and timesheets are backed up to your account and kept the same on your other devices. Your planned day stays on this phone.'
+    : 'Your job library, settings and timesheets are backed up to your account. Changes from your other devices are not brought onto this one.';
   const tg = document.getElementById('sync-hydrate-toggle');
   if (tg) tg.textContent = syncHydrateOn() ? 'On' : 'Off';
 }
@@ -14499,7 +14658,7 @@ function updateStorageUsage() {
 let _movingPhotos = false;
 async function movePhotosToDrive() {
   if (_movingPhotos) return;
-  if (!localStorage.getItem('kr_sheet_url')) { showToast('Add your Apps Script URL in Settings first'); return; }
+  if (!_sheetUrl()) { showToast('Add your Apps Script URL in Settings first'); return; }
   const btn = document.getElementById('btn-move-photos');
   _movingPhotos = true;
   if (btn) { btn.textContent = '⏳ Uploading…'; btn.style.opacity = '0.6'; }
@@ -14545,7 +14704,8 @@ function updateLastBackupLabel() {
   if (!at) { el.textContent = 'No backup yet — tap "Export Backup" below to create one.'; return; }
   try {
     const d = new Date(at);
-    el.textContent = 'Last backup: ' + d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }) +
+    // v546: in the iPhone app this is the copy kept on the phone, not a Drive backup.
+    el.textContent = (featureHidden('sheet-link') ? 'Safety copy kept on this phone: ' : 'Last backup: ') + d.toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' }) +
       ' at ' + d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' });
   } catch(e) { el.textContent = 'Last backup: ' + at; }
 }
@@ -14560,6 +14720,16 @@ function updateBackupReminder() {
     el.style.border = '1px solid rgba(179,38,30,0.5)';
     el.style.color = 'var(--red)';
     el.innerHTML = '🛑 Backup stopped. ' + _backupAlarmWords() + ' Your Drive backups have not been touched.';
+    return;
+  }
+  // v546: with the Sheet link hidden (the iPhone app) there is no automatic Drive
+  // backup, so don't promise one or warn that it hasn't happened. Just say when a
+  // file was last exported.
+  if (featureHidden('sheet-link')) {
+    const ex = localStorage.getItem('kr_last_export_at');
+    el.style.background = 'transparent'; el.style.border = '1px solid var(--border)'; el.style.color = 'var(--subtext)';
+    el.innerHTML = 'Last exported: ' + (ex ? new Date(ex).toLocaleDateString(undefined, { day:'numeric', month:'short', year:'numeric' })
+      + ' at ' + new Date(ex).toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' }) : 'never') + '.';
     return;
   }
   const today = new Date();
@@ -14625,7 +14795,11 @@ function updateBackupBanner() {
   const _why = (_try && !_try.ok && _try.why) ? (' Last try: ' + _try.why + '.') : '';
 
   let cls, html, show = true;
-  if (_backupAlarm()) {
+  // v546: no automatic Drive backup while the Sheet link is hidden (the iPhone app),
+  // so the clock screen has nothing true to say about it. Stay quiet; Settings, Your
+  // data shows the last file export. A stopped-backup alarm still shows.
+  if (featureHidden('sheet-link') && !_backupAlarm()) show = false;
+  else if (_backupAlarm()) {
     cls = 'warn'; html = '🛑 Backup stopped. ' + _backupAlarmWords();
   } else if (backedToday) {
     cls = 'ok';  html = '✓ Backed up ' + ref;
@@ -14912,7 +15086,7 @@ function _driveTry() { try { return JSON.parse(localStorage.getItem('kr_drive_ba
 function _driveTryNote(ok, why) { _safeSetItem('kr_drive_backup_try', JSON.stringify({ at: new Date().toISOString(), ok: !!ok, why: why || '' })); }
 function _driveBackupRetry() {
   if (document.hidden || _driveBackupBusy || !_kvHydrated) return;
-  if (!localStorage.getItem('kr_sheet_url')) return;
+  if (!_sheetUrl()) return;
   const owed = localStorage.getItem(KR_DRIVE_OWED) === '1';
   const last = localStorage.getItem('kr_last_drive_backup_at');
   const stale = !last || (Date.now() - new Date(last).getTime() > 24 * 3600000);
@@ -14923,7 +15097,7 @@ function _driveBackupRetry() {
 }
 async function autoBackupToDrive(force) {
   if (_driveBackupBusy) return;
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   if (!force && !_backupCheck()) return;   // collapsed: send nothing, the alarm is up
   _driveBackupBusy = true;
@@ -14985,7 +15159,7 @@ function _backupHoldsWords(st) {
 let _driveBackupRows = [];
 async function openDriveBackups() {
   const body = document.getElementById('drive-backups-body');
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   const here = _backupStatsNow();
   document.getElementById('drive-backups-here').textContent = 'This phone now holds ' + _backupHoldsWords(here) + '.';
   _driveBackupRows = [];
@@ -15040,7 +15214,7 @@ async function _pickDriveBackup(i) {
     if (snap) _confirmRestore(snap, 'the copy kept on this phone');
     return;
   }
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   showToast('Fetching ' + r.label + '…');
   try {
     const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'backup=1&who=' + encodeURIComponent(getUserName()) + '&name=' + encodeURIComponent(r.name), { cache: 'no-store' });
@@ -15053,7 +15227,7 @@ async function _pickDriveBackup(i) {
 // Older Apps Script only: it can return one file, the newest. Fetch it, read what
 // it actually holds, and refuse it if that is a collapse of the last good backup.
 async function _restoreNewestDriveBackup() {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('Add your Apps Script URL in Settings first'); return; }
   showToast('Fetching the newest Drive backup…');
   try {
@@ -15186,7 +15360,7 @@ function _hasUnpublishedLibraryEdits() {
 // Manager: publish the current task library to the Sheet
 async function publishLibraryToSheet() {
   if (isWorker()) return;
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('Add your Apps Script URL in Settings first'); return; }
   const payload = buildLibraryPayload();
   showToast('Publishing job library…');
@@ -15211,7 +15385,7 @@ async function publishLibraryToSheet() {
 
 // Any device: check whether a newer task library has been published
 async function checkLibraryUpdate() {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   try {
     const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'libcheck=1', { cache: 'no-store' });
@@ -15224,7 +15398,7 @@ async function checkLibraryUpdate() {
 
 // Pull and apply the latest published task library
 async function pullLibrary() {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('No Sheet URL set'); return; }
   // Guard against wiping unpublished local work with a wrong tap.
   const unsaved = _hasUnpublishedLibraryEdits();
@@ -15550,7 +15724,7 @@ function undoClockOut() {
   renderTimesheets();
   updateSummary();
   updateUndoClockOutBanner();
-  if (localStorage.getItem('kr_cal_used') === '1' && localStorage.getItem('kr_sheet_url') && r.clock && r.clock.date) {
+  if (localStorage.getItem('kr_cal_used') === '1' && _sheetUrl() && r.clock && r.clock.date) {
     syncCalendarForDate(r.clock.date, { silent: true });   // the ✓ event goes back to ▶ live
   }
   showToast('↩ Clock-out undone — back on ' + (r.task || 'the job'));
@@ -18616,7 +18790,7 @@ function pasteListPreview() {
 // phone, which the restore list offers back.
 async function _pasteListBackup() {
   try { autoBackup(true); } catch (e) {}
-  if (!localStorage.getItem('kr_sheet_url')) {
+  if (!_sheetUrl()) {
     return localStorage.getItem('kr_last_backup') ? { ok: true, where: 'on this phone' } : { ok: false, why: 'There was no room to keep a copy on this phone.' };
   }
   const t0 = Date.now();
@@ -18886,7 +19060,7 @@ function _pendingPhotosRekey(test, change) {
 var _pendingBusyUntil = 0;   // var: safe to read whenever this first runs
 async function _flushPendingPhotos() {
   if (Date.now() < _pendingBusyUntil) return;
-  if (!localStorage.getItem('kr_sheet_url') || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  if (!_sheetUrl() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
   const q = _pendingPhotos();
   if (!q.length) return;
   _pendingBusyUntil = Date.now() + 5 * 60000;
@@ -19274,7 +19448,7 @@ function _photoIdbDel(id) {
 // On success the cache is SEEDED with the bytes we already hold — a fresh photo
 // displays instantly and never round-trips just to show what we just sent.
 async function _uploadPhoto(dataUrl) {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return null;
   // v445: an upload can freeze when iOS backgrounds the app; give up after 90s so
   // nothing waiting on it (the photo queue, a Save) hangs for ever. Same rule as v423.
@@ -19293,7 +19467,7 @@ async function _uploadPhoto(dataUrl) {
   } catch (e) { return null; }
 }
 function _deletePhoto(id) {
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url || !id) return;
   delete _photoCache[id];
   _photoIdbDel(id);
@@ -19303,7 +19477,7 @@ async function _fetchPhoto(id) {
   if (_photoCache[id]) return _photoCache[id];
   const disk = await _photoIdbGet(id);
   if (disk) { _photoCache[id] = disk; return disk; }
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return null;
   try {
     const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'photo=' + encodeURIComponent(id));
@@ -21004,7 +21178,7 @@ async function assignInboxToTask(mode) {
   const tagEarly = tasks.length === 1 ? tasks[0] : tasks.length + ' tasks';
   // Pin to Ethan's phone via the backend.
   if (mode === 'pinned-ethan') {
-    const url = localStorage.getItem('kr_sheet_url');
+    const url = _sheetUrl();
     if (!url) { showToast('Add your Apps Script URL in Settings first'); return; }
     // Resolve the worker from the org rather than a string literal. With exactly
     // one worker this is unambiguous; with several it needs a picker in this
@@ -22879,6 +23053,10 @@ function sharedJobApply(mode) {
 // ⚠️ Before hiding a screen, check what can only be reached THROUGH it and give
 // that its own door first. The Dashboard held the only route to the Times list.
 const KR_HIDDEN_FEATURES = [
+  { id: 'sheet-link', name: 'Google Sheet link (iPhone app)', since: 'v546', nativeOnly: true,
+    what: 'Linking your own Google Sheet in Settings, and everything that goes through it: Sync Now, backups and restores on Drive, photos sent to Drive, bookings and calendar. Lincoln, 27 Nov 2026: hidden in the iPhone app at launch, so photos stay only on the phone. While hidden the app sends nothing to a Sheet, even one already linked. The web app is unchanged.' },
+  { id: 'email-signin', name: 'Emailed sign-in link (iPhone app)', since: 'v546', nativeOnly: true,
+    what: '"Email me a sign-in link" on the sign-in screen. Lincoln, 27 Nov 2026: the iPhone app signs in with Apple or Google only. The web app is unchanged.' },
   { id: 'plan-pause', name: 'Planning a Pause on the run sheet', since: 'v541',
     what: 'v540 put Pause on the run sheet\'s break row (Coffee · Lunch · Pause) so it could be placed ahead. Lincoln, 26 Nov 2026: "you generally wouldn\'t plan a pause. A pause is something that happens unexpectedly." Pause moved to Start Break, and the row went back to Coffee break and Lunch break.' },
   { id: 'planner-play', name: 'The green ▶ on the planner', since: 'v530',
@@ -22970,7 +23148,12 @@ const _EQUIP_PLACEHOLDERS = {
   'task-search-input': ['Search jobs, tasks, equipment…', 'Search jobs, tasks…'],
 };
 function _unhidden() { try { const v = JSON.parse(localStorage.getItem('kr_unhidden') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-function featureHidden(id) { return KR_HIDDEN_FEATURES.some(f => f.id === id) && !_unhidden().includes(id); }
+// v546: an entry marked nativeOnly is hidden only inside the iPhone app (_gwNative).
+// The web app Lincoln and Ethan run Kaiser Ridge on keeps it until the web app retires.
+function featureHidden(id) {
+  const f = KR_HIDDEN_FEATURES.find(x => x.id === id);
+  return !!f && (!f.nativeOnly || _gwNative()) && !_unhidden().includes(id);
+}
 // ⭐ THE REGISTER IS LINCOLN'S ALONE (v401). Lincoln, 18 Oct 2026: "I really don't
 // want them to see anything that's hidden. It'd just be me ... so Ethan shouldn't
 // be able to see it either." Anything marked data-owner-only (the Hidden features
@@ -22997,6 +23180,10 @@ async function _krOwnerCheck() {
 }
 function applyHiddenFeatures() {
   document.querySelectorAll('[data-feature]').forEach(el => { el.style.display = featureHidden(el.dataset.feature) ? 'none' : ''; });
+  // v546: what shows IN PLACE of a hidden feature (the same wording slot, other words).
+  document.querySelectorAll('[data-feature-off]').forEach(el => { el.style.display = featureHidden(el.dataset.featureOff) ? '' : 'none'; });
+  // v546: things that only exist inside the iPhone app (the Sign in with Apple button).
+  document.querySelectorAll('[data-native-only]').forEach(el => { el.style.display = _gwNative() ? '' : 'none'; });
   document.querySelectorAll('[data-owner-only]').forEach(el => { el.style.display = _krOwner ? '' : 'none'; });
   const advSub = document.getElementById('setgrp-adv-sub');
   if (advSub) advSub.textContent = _krOwner ? 'Totals, hidden features' : 'Totals';
@@ -23048,7 +23235,7 @@ function renderHiddenFeatures() {
   el.innerHTML = KR_HIDDEN_FEATURES.map(f => {
     const on = shown.includes(f.id);
     return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border);">'
-      + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;color:var(--text);">' + _escHtml(f.name) + '</div>'
+      + '<div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;color:var(--text);">' + _escHtml(f.name) + (f.nativeOnly && !_gwNative() ? ' <span style="font-weight:400;color:var(--subtext);">· shown in the web app</span>' : '') + '</div>'
       + '<div style="font-size:12px;color:var(--subtext);line-height:1.45;margin-top:2px;">' + _escHtml(f.what) + ' Hidden since ' + _escHtml(f.since) + '.</div></div>'
       + '<span onclick="setFeatureShown(\'' + f.id + '\',' + (on ? 'false' : 'true') + ')" style="flex-shrink:0;cursor:pointer;font-size:14px;font-weight:600;padding:6px 12px;border-radius:9px;border:1px solid var(--border);color:' + (on ? 'var(--green)' : 'var(--subtext)') + ';">' + (on ? 'Showing' : 'Hidden') + '</span>'
       + '</div>';
@@ -23560,13 +23747,12 @@ function renderAccountUI() {
     const u = currentUser() || {};
     st.textContent = u.email || u.name || 'Signed in';
     btn.textContent = 'Sign out';
-    if (note) note.textContent = _org
-      ? ('Organisation: ' + (_org.name || '—') + ' — you are the ' + (_org.role || 'manager') + '. Your role now comes from the account, not this device.')
-      : 'Signed in. Setting up your organisation…';
+    // v546: Team is hidden at launch, so no organisation or role talk here.
+    if (note) note.textContent = _org ? 'Signed in. Your work is backed up to your account.' : 'Signed in. Finishing setting up your account…';
   } else {
     st.textContent = 'Not signed in';
     btn.textContent = 'Sign in';
-    if (note) note.textContent = 'Your work is saved on this device. Signing in backs it up and lets it reach your other devices.';
+    if (note) note.textContent = 'Your work is saved on this device. Signing in keeps a copy of it in your account.';
   }
   renderTeamUI();
   renderSyncUI();
@@ -24398,7 +24584,7 @@ async function sendPlannerToMember(view) {
   const who = plannerMemberName(v);
   const assignee = _assigneeKeyFor(v);
   if (!assignee) { showToast('Pick who this day is for first'); return; }
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { showToast('Add your Apps Script URL in Settings first'); return; }
   const k = _plannerKeys(v);
   const plans = _plansFor(v);
@@ -24497,7 +24683,7 @@ async function _sendDayTodos(url, plans, assignee) {
 async function pullPins() {
   if (!isWorker()) return;
   await _kvReady;   // never write pinned notes against half-loaded data
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   try {
     // Same two-identity pull as assignments — to-dos must not go missing
@@ -24555,7 +24741,7 @@ async function pullPins() {
 let _lastSharedFetch = 0;
 async function fetchSharedLastDone(force) {
   return;   // v400: single-user, the map is not read any more. Kept, not deleted, in case a team mode returns.
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   if (!force && Date.now() - _lastSharedFetch < 60000) return;   // throttle
   _lastSharedFetch = Date.now();
@@ -24578,7 +24764,7 @@ async function fetchSharedLastDone(force) {
 }
 async function pullAssignments() {
   if (!isWorker()) return;
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   try {
     // ⭐ Try user_id first, then the typed name. A manager on a newer build
@@ -30174,7 +30360,7 @@ function applyPlannerReorder() {
 // the script no-ops when no matching event exists, so it's safe to always call.
 function deletePlannerCalendarEvent(plan) {
   if (!plan) return;
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) return;
   fetch(url, {
     method: 'POST',
@@ -30535,7 +30721,7 @@ function hoursBetweenTimes(a, b) {
 // opts.requireItems — show "nothing to push" instead of sending an empty day
 async function syncCalendarForDate(dateStr, opts) {
   opts = opts || {};
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { if (!opts.silent) showToast('Add your Apps Script URL in Settings first'); return false; }
 
   const items = [];
@@ -30675,7 +30861,7 @@ function updateBookingsLabel() {
 async function importBookings(opts) {
   opts = opts || {};
   if (isWorker()) return null;
-  const url = localStorage.getItem('kr_sheet_url');
+  const url = _sheetUrl();
   if (!url) { if (!opts.silent) showToast('Add your Apps Script URL in Settings first'); return null; }
 
   let list;
@@ -30838,7 +31024,7 @@ async function importBookings(opts) {
 // hours. The slot is claimed BEFORE the fetch, so a slow or failed reply can't
 // stack up another call on every visit.
 function maybeImportBookings() {
-  if (isWorker() || !localStorage.getItem('kr_sheet_url')) return;
+  if (isWorker() || !_sheetUrl()) return;
   const last = parseInt(localStorage.getItem('kr_bookings_synced') || '0', 10) || 0;
   // ⭐ A new app version ignores the cooldown. New import logic has to get a run
   // to do its work, and v302's duplicate sweep sat idle behind a v301 timestamp
@@ -30867,11 +31053,11 @@ function _calMarkDirty(dateStr) { const d = _calDirtyDates(); if (!d.includes(da
 function _calClearDirty(dateStr) { const d = _calDirtyDates().filter(x => x !== dateStr); _storeSet('kr_cal_dirty', JSON.stringify(d)); }
 function scheduleCalendarAutoPush(dateStr, delayMs) {
   if (isWorker() || _plannerView !== 'me' || !dateStr) return;
-  if (!localStorage.getItem('kr_sheet_url')) return;
+  if (!_sheetUrl()) return;
   _calMarkDirty(dateStr);
   if (_calAutoTimers[dateStr]) clearTimeout(_calAutoTimers[dateStr]);
   _calAutoTimers[dateStr] = setTimeout(function fire() {
-    if (!localStorage.getItem('kr_sheet_url')) { delete _calAutoTimers[dateStr]; return; }
+    if (!_sheetUrl()) { delete _calAutoTimers[dateStr]; return; }
     // syncCalendarForDate reads the live _plannerPlans; only push while that's My
     // Day — if the manager flipped to Ethan's Day, wait and retry, never push his.
     if (_plannerView !== 'me') { _calAutoTimers[dateStr] = setTimeout(fire, 60000); return; }
@@ -30883,7 +31069,7 @@ function scheduleCalendarAutoPush(dateStr, delayMs) {
 // catch up) and on opening the planner (quick 5s, so "refresh the planner"
 // visibly brings the calendar up to date).
 function _calRearmDirty(quick) {
-  if (isWorker() || !localStorage.getItem('kr_sheet_url')) return;
+  if (isWorker() || !_sheetUrl()) return;
   _calDirtyDates().forEach(d => scheduleCalendarAutoPush(d, quick ? 5000 : undefined));
 }
 setTimeout(() => _calRearmDirty(false), 12000);   // app start — after boot settles
@@ -30899,7 +31085,7 @@ setTimeout(() => _calRearmDirty(false), 12000);   // app start — after boot se
 let _calSweeping = false;
 async function _calSweepPlanned() {
   if (_calSweeping || !featureHidden('calplan')) return;
-  if (isWorker() || _plannerView !== 'me' || !localStorage.getItem('kr_sheet_url')) return;
+  if (isWorker() || _plannerView !== 'me' || !_sheetUrl()) return;
   // TODAY ONWARDS only. Past days hold months of calendar history (planned blocks
   // and ✓ finished jobs back to June); clearing those is a separate choice for
   // Lincoln to make, not a side effect of this one.
@@ -30937,7 +31123,7 @@ let _calPastSweeping = false;
 function _calDayMs(d) { const x = _parseEntryDate(d); return x ? x.getTime() : NaN; }
 async function _calSweepPast() {
   if (_calPastSweeping || !featureHidden('calplan')) return;
-  if (isWorker() || _plannerView !== 'me' || !localStorage.getItem('kr_sheet_url')) return;
+  if (isWorker() || _plannerView !== 'me' || !_sheetUrl()) return;
   if (localStorage.getItem('kr_calplan_past_swept') === '1') return;
   const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const today = t0.getTime();
