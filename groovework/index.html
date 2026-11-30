@@ -1195,6 +1195,13 @@
   .rsn-steps.plan .rsn-st { cursor: default; padding: 4px 0; }
   .rsn-dot { width: 16px; flex-shrink: 0; text-align: center; font-size: 14px; line-height: 1.35; color: var(--rsn-sub); }
   .rsn-st.ticked .rsn-cb { background: var(--rsn-green); border-color: var(--rsn-green); }
+  /* 🪜 v547 picked steps */
+  .rsn-steps.plan .rsn-st.pick { cursor: pointer; padding: 6px 0; }
+  .rsn-st.pick .rsn-cb { background: var(--rsn-card); border-color: var(--rsn-check); }
+  .rsn-st.pick .rsn-cb.on { background: var(--rsn-blue); border-color: var(--rsn-blue); }
+  .rsn-st.unpicked { opacity: 0.45; }
+  .rsn-pk-clear { float: right; color: var(--rsn-blue); font-weight: 700; cursor: pointer; padding-left: 10px; }
+  .rsn-pk-hint { float: right; font-weight: 500; color: var(--rsn-sub); padding-left: 10px; }
   .rsn-st-t { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; color: var(--rsn-text); }
   .rsn-st.ticked .rsn-st-t { color: var(--rsn-sub); text-decoration: line-through; }
   .rsn-st-m { font-size: 12px; font-weight: 600; color: var(--rsn-green); white-space: nowrap; flex-shrink: 0; }
@@ -3946,7 +3953,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.546';
+const APP_VERSION = '2026-06-21.547';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -6141,7 +6148,12 @@ function clockOut(overrideTime) {
     // ⚠️ Carried ticks are display-only — they were already written into the
     // previous run's entry. Letting them through here would put the same tick in
     // the learned averages twice.
-    checklist: (clockState.checklistDone || []).filter(d => !d.carried),
+    // 🪜 v547: a task done with only some of its steps picked is marked `part`
+    // ("5/17"), so it stays out of the whole task's average (_partOccs).
+    checklist: (clockState.checklistDone || []).filter(d => !d.carried).map(d => {
+      const _p = d && d.item ? _pickedSteps(clockState.task, d.item, clockState.stepPicks) : null;
+      return _p ? Object.assign({}, d, { part: _p.length + '/' + stepsFor(clockState.task, d.item).length }) : d;
+    }),
     steps: (clockState.stepDone || []),          // timed sub-steps: [{item, step, at}]
     breaks: (clockState.breaks || []),
     commentPhotos: (clockState.commentPhotos || []),
@@ -8501,7 +8513,11 @@ function _runEstSec() {
   const task = clockState.task;
   const flagged = Object.keys(_sessionOrGlobalFlags(task));
   const sig = task + '\u0001' + flagged.slice().sort().join('\u0001');
-  const _ltSig = clockState.lapTargets ? JSON.stringify(clockState.lapTargets) : '';   // planned laps change the estimate → bust the cache
+  const _ltSig = (clockState.lapTargets ? JSON.stringify(clockState.lapTargets) : '')   // planned laps change the estimate → bust the cache
+    + (clockState.stepPicks ? JSON.stringify(clockState.stepPicks) : '')                  // 🪜 so do picked steps (v547)
+    // v547: and so does the history itself. At launch this ran before the saved timesheets
+    // had loaded, cached 0, and kept it until a flag changed, so the ring had no estimate.
+    + '\u0001' + (() => { try { return _entriesRev; } catch (e) { return -1; } })();   // a let further down: never read it in its dead zone
   if (_runEstCache.sig === sig + _ltSig) return _runEstCache.sec;
   let sec = 0, basis = 'job';
   if (flagged.length) {
@@ -8511,8 +8527,11 @@ function _runEstSec() {
     // v227) — the same math that sized the block (v196), so the ring and the
     // finish time match what the planner promised.
     const _lt = clockState.lapTargets || {};
+    const _tmrs = getJobTimers();
     flagged.forEach(item => {
-      const a = map[_normTaskKey(item)];
+      // v547: the same helper as the run sheet and the 🏁, so picked steps (and a task's
+      // timer) count here too. It read the bare average before, and so disagreed.
+      const a = _taskMinsFor(task, item, map, _tmrs, clockState.stepPicks);
       if (isFinite(a) && a > 0) sum += a * (_lt[item] >= 1 ? _lt[item] : 1);
     });
     if (sum > 0) { sec = sum * 60; basis = 'flagged'; }   // minutes → seconds
@@ -8555,7 +8574,7 @@ function _runRemainingSec() {
   let sum = 0, any = false;
   const _tmrs = getJobTimers();
   flagged.forEach(item => {
-    const a = _taskMinsFor(task, item, map, _tmrs);   // ⏱ v446
+    const a = _taskMinsFor(task, item, map, _tmrs, clockState.stepPicks);   // ⏱ v446 · 🪜 v547
     if (!(isFinite(a) && a > 0)) return;   // no history → contributes nothing, same as the block estimate
     any = true;
     let left;
@@ -9207,7 +9226,7 @@ function _aggregateChecklistTimes() {
   // even with stray spaces or capitalisation; display the first-seen clean label.
   const agg = {};
   entries.forEach(e => {
-    const d = _entryChecklistDurations(e);
+    const d = _withoutPart(e, _entryChecklistDurations(e));   // 🪜 v547: part-task runs teach steps, not the task
     Object.keys(d).forEach(item => {
       // Strip the lap stamp: doing a task on 4 laps gives 4 samples of the same item.
       const label = _stripLap(item).trim().replace(/\s+/g, ' ');
@@ -9432,7 +9451,7 @@ function _jobSessions(job) {
 function _taskCompletions(normKey) {
   const items = [];   // { dayEpoch, at, minutes }  — one per completion
   entries.forEach(e => {
-    const d = _entryChecklistDurations(e, true);   // { occKey: minutes } — excluded kept, tagged below
+    const d = _withoutPart(e, _entryChecklistDurations(e, true));   // { occKey: minutes } — excluded kept, tagged below; part-task runs out (v547)
     const p = String(e.date).split('/').map(Number);   // DD/MM/YYYY
     const dayEpoch = new Date(p[2], (p[1] || 1) - 1, p[0] || 1).getTime();
     if (!isFinite(dayEpoch)) return;
@@ -9910,7 +9929,7 @@ function _tsPriorAvgMap() {
   while (i < rows.length) {
     // Runs that started in the same minute can't see each other.
     let j = i; while (j < rows.length && rows[j].t === rows[i].t) j++;
-    const batch = rows.slice(i, j).map(r => ({ e: r.e, d: _entryChecklistDurations(r.e) }));
+    const batch = rows.slice(i, j).map(r => ({ e: r.e, d: _withoutPart(r.e, _entryChecklistDurations(r.e)) }));   // 🪜 v547
     batch.forEach(b => {
       const snap = {};
       Object.keys(b.d).forEach(k => {
@@ -12112,7 +12131,8 @@ function confirmTime(choice) {
         // list of what to copy is every field the thing had, not the ones that came
         // to mind. Three of four was invisible until a break went missing.
         if (Array.isArray(rec.breaks) && rec.breaks.length) clockState.plannedBreaks = rec.breaks.map(b => Object.assign({}, b));
-        if (clockState.flagOverride || clockState.orderOverride || clockState.lapTargets || clockState.runOrder || clockState.plannedBreaks) { _storeSet('kr_clock', JSON.stringify(clockState)); renderRunChecklist(); }
+        if (rec.stepPicks && Object.keys(rec.stepPicks).length) clockState.stepPicks = JSON.parse(JSON.stringify(rec.stepPicks));   // 🪜 v547
+        if (clockState.flagOverride || clockState.orderOverride || clockState.lapTargets || clockState.runOrder || clockState.plannedBreaks || clockState.stepPicks) { _storeSet('kr_clock', JSON.stringify(clockState)); renderRunChecklist(); }
         delete pcm[taskInfo._planId]; savePlannerChecklist(pcm);
       }
       // Nothing arranged by a block? Then a half-finished run of this job may be
@@ -19160,11 +19180,77 @@ function _resizeBlocksForTask(job, task) {
 }
 // The minutes a forecast should use: the timer when the task has one, else the learned
 // estimate. One helper so the run sheet, the planner block and the 🏁 all agree.
-function _taskMinsFor(job, task, estMap, timers) {
+// 🪜 `picks` (v547): this run's picked steps, { task: [step, …] }. A task with some of
+// its steps picked costs only their share of its time (_pickedShare).
+function _taskMinsFor(job, task, estMap, timers, picks) {
   const t = timerFor(job, task, timers);
-  if (t) return t;
-  const a = estMap[_normTaskKey(task)];
-  return (isFinite(a) && a > 0) ? a : 0;
+  const m = t ? t : estMap[_normTaskKey(task)];
+  if (!(isFinite(m) && m > 0)) return 0;
+  const p = picks ? _pickedSteps(job, task, picks) : null;
+  return p ? m * _pickedShare(job, task, p) : m;
+}
+// ════════════════════════════════════════════════════════════════════════════
+//  🪜 PICKED STEPS (v547). Lincoln, 1 Dec 2026: "for any task that has steps, we need
+//  to be able to select any one particular step, and it would then adjust the time to
+//  that task based on the history of how long it takes to do each step." Tasks are
+//  picked for a run; this goes one level deeper, inside a task.
+//
+//  • Nothing picked = the whole task, exactly as before.
+//  • Picks live where the run's other choices live: on the planner block
+//    (rec.stepPicks) and on the running clock (clockState.stepPicks), carried from one
+//    to the other at clock-in. NEVER on the step list itself: a task's steps are shared
+//    by every job that has the task (see stepsFor), so picks are per run, like flags.
+//  • The time: each step's learned average is its SHARE of the task's own time. Step
+//    times never add up to the task's average exactly (the gaps between ticks, runs
+//    where steps weren't ticked), so the task's number stays the anchor: all picked =
+//    exactly today's time, half the work = about half. A step with no history yet
+//    gets the average share of the steps that have one (an even share if none do).
+//  • A part-task run never teaches the full task's time: its tick goes on the timesheet
+//    marked `part` and stays out of the task's average (_partOccs). Its STEP times
+//    still count, which is how the shares get better.
+// ════════════════════════════════════════════════════════════════════════════
+function _stepPicksFor(job, planId) {
+  if (planId) { const rec = getPlannerChecklist()[planId]; return (rec && rec.stepPicks) || {}; }
+  if (clockState && clockState.running && clockState.task === job) return clockState.stepPicks || {};
+  return {};
+}
+// The picked steps that still exist on the task, in the task's own order (all of them
+// if every step is picked), or [] when none are.
+function _pickedList(job, task, picks) {
+  const p = picks && picks[task];
+  if (!Array.isArray(p) || !p.length) return [];
+  const want = new Set(p);
+  return stepsFor(job, task).filter(st => want.has(st));
+}
+// The picked steps when they are FEWER than all of them, else null (= the whole task).
+function _pickedSteps(job, task, picks) {
+  const l = _pickedList(job, task, picks);
+  return (l.length && l.length < stepsFor(job, task).length) ? l : null;
+}
+function _pickedShare(job, task, picked) {
+  if (!picked || !picked.length) return 1;
+  const all = stepsFor(job, task);
+  if (!all.length) return 1;
+  const maps = _stepHistMaps();
+  const w = all.map(st => _stepAvgMin(task, st, maps));
+  const known = w.filter(x => x > 0);
+  const fill = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
+  const wt = {}; all.forEach((st, i) => { wt[st] = w[i] > 0 ? w[i] : fill; });
+  const total = all.reduce((a, st) => a + wt[st], 0);
+  const part = picked.reduce((a, st) => a + (wt[st] || 0), 0);
+  return total > 0 ? Math.min(1, part / total) : 1;
+}
+// Which of a timesheet's ticks were part-task runs: kept out of the task's average.
+function _partOccs(e) {
+  const out = new Set();
+  (Array.isArray(e && e.checklist) ? e.checklist : []).forEach(d => { if (d && d.part) out.add(_occKey(d)); });
+  return out;
+}
+function _withoutPart(e, d) {
+  const pt = _partOccs(e);
+  if (!pt.size) return d;
+  const out = {}; Object.keys(d).forEach(k => { if (!pt.has(k)) out[k] = d[k]; });
+  return out;
 }
 function _timerChip(job, task, timers, color) {
   const t = timerFor(job, task, timers);
@@ -25652,7 +25738,7 @@ function _estimateBlockMins(plan) {
     let sum = 0, n = 0, lapped = false, missing = 0;
     const _tmrs = getJobTimers();
     flagged.forEach(item => {
-      const a = _taskMinsFor(plan.task, item, map, _tmrs);   // ⏱ v446
+      const a = _taskMinsFor(plan.task, item, map, _tmrs, rec && rec.stepPicks);   // ⏱ v446 · 🪜 v547
       if (isFinite(a) && a > 0) {
         const laps = _plannedLapsFor(plan, item, reps);   // 🔁 repeat tasks count once per planned lap
         sum += a * laps; n++;
@@ -27791,6 +27877,7 @@ function _rsRows(ctx) {
   // that row while actually undoing the most recent one.
   const lastDoneN = {};
   rows.forEach(r => { if (!r.brk && r.doneAt) lastDoneN[r.t] = r.n; });
+  const _picks = _rsPicks(ctx);   // 🪜 v547
   return rows.map((r, i) => {
     // ☕ A break moves the cursor exactly like a task does — that is the whole point
     // of planning one. Taken → it keeps the minutes it really took; still to come →
@@ -27805,7 +27892,7 @@ function _rsRows(ctx) {
                isNow: i === nowIdx, tappable: false, undoable: false };
     }
     seen[r.t] = (seen[r.t] || 0) + 1;
-    const mins = _taskMinsFor(ctx.job, r.t, avg, _tmrs);   // ⏱ a timer sets the task's length (v446)
+    const mins = _taskMinsFor(ctx.job, r.t, avg, _tmrs, _picks);   // ⏱ a timer sets the task's length (v446) · 🪜 picked steps (v547)
     const startWhen = cursor;            // when this row begins — steps accumulate from here
     let when = null;
     if (r.doneAt) when = new Date(r.doneAt).getTime();
@@ -28380,10 +28467,13 @@ function _rsRender() {
     // A FINISHED row says how many of its steps were done (v417, Lincoln 23 Oct 2026:
     // "It's showing 19 steps, but only 4 of 19 were completed").
     const _stSet = nSteps ? _rsStepTicks(r, ctx) : new Set();
-    const _stTicked = stepsOf(r.t).filter(st => _stSet.has(st)).length;
-    const _stWords = !_stTicked ? `${nSteps} step${nSteps === 1 ? '' : 's'}`
-      : (_stTicked >= nSteps ? `all ${nSteps} done`
-      : (r.isDone ? `${_stTicked} of ${nSteps} done` : `${nSteps - _stTicked} of ${nSteps} left`));
+    // 🪜 v547: with steps picked, the count is of the picked ones.
+    const _rPk = nSteps ? _pickedSteps(ctx.job, r.t, _rsPicks(ctx)) : null;
+    const _nIn = _rPk ? _rPk.length : nSteps;
+    const _stTicked = (_rPk || stepsOf(r.t)).filter(st => _stSet.has(st)).length;
+    const _stWords = !_stTicked ? (_rPk ? `${_nIn} of ${nSteps} steps` : `${nSteps} step${nSteps === 1 ? '' : 's'}`)
+      : (_stTicked >= _nIn ? `all ${_nIn} done`
+      : (r.isDone ? `${_stTicked} of ${_nIn} done` : `${_nIn - _stTicked} of ${_nIn} left`));
     const lap = r.lapTotal > 1 ? `<span style="font-size:11px;font-weight:700;color:#30d158;flex-shrink:0;">🔁 ${r.lapIdx}/${r.lapTotal}</span>` : '';
     // ▣ the batch this task sits in — the run sheet flattens batches away, so
     // without this you lose which part of the job you're in.
@@ -28463,7 +28553,7 @@ function _rsRender() {
       : (r.when ? `<span class="rsn-when${(r.tappable || planning) ? ' next' : ''}">~${_rsHM(r.when)}</span>` : '<span class="rsn-when" title="no timed history yet">—</span>');
     const _batch = bName ? `<span class="rsn-batch" title="${_attr(bName)}">${_rsIcon('box')}<span>${_escHtml(bName)}</span></span>` : '<span class="rsn-batch"></span>';
     const _stepsBtn = nSteps
-      ? `<span class="rsn-steps-btn${_stTicked >= nSteps ? ' all' : ''}" onclick="event.stopPropagation();_rsToggleSteps(decodeURIComponent('${encodeURIComponent(key).replace(/'/g, '%27')}'))">${_rsIcon('list')}<span>${_stWords}</span><span class="rsi rsi-chev${open ? ' open' : ''}"></span></span>` : '';
+      ? `<span class="rsn-steps-btn${_stTicked >= _nIn ? ' all' : ''}" onclick="event.stopPropagation();_rsToggleSteps(decodeURIComponent('${encodeURIComponent(key).replace(/'/g, '%27')}'))">${_rsIcon('list')}<span>${_stWords}</span><span class="rsi rsi-chev${open ? ' open' : ''}"></span></span>` : '';
     const _media = _taskMediaChips(ctx.job, r.t, 'var(--rsn-sub)', _mm, true);
     // 🗓 LAST DONE, as on Organise (v483). Lincoln, 5 Nov 2026: the run sheet "should display
     // when that task was last done, like it does on the Organise sheet". Only on rows still
@@ -28519,11 +28609,22 @@ function _rsIsOpen(r, key) {
 // steps read as belonging to their task. Blue only when it's the ▶ NOW task, since
 // blue means "you are here" everywhere else on this sheet; a row you opened yourself
 // gets a neutral box so it can't be mistaken for the one you're on.
+// 🪜 v547: this sheet's picked steps, from its block or the running clock.
+function _rsPicks(ctx) { return _stepPicksFor(ctx.job, ctx.kind === 'plan' && ctx.plan ? ctx.plan.id : null); }
+// Tasks whose every step is on show for now ("Show all 17"). View only, never saved.
+const _rsAllSteps = new Set();
+function _rsToggleAllSteps(t) { if (_rsAllSteps.has(t)) _rsAllSteps.delete(t); else _rsAllSteps.add(t); _rsRender(); }
 function _rsStepsHtml(r, ctx, stepsOf) {
-  const steps = stepsOf(r.t);
-  if (!steps.length) return '';
+  const allSteps = stepsOf(r.t);
+  if (!allSteps.length) return '';
   const live = ctx.kind === 'clock';
   const checks = {}; _rsStepTicks(r, ctx).forEach(st => { checks[st] = true; });
+  // 🪜 Only the picked steps (and any already ticked) unless Show all is on.
+  const _pk = _pickedSteps(ctx.job, r.t, _rsPicks(ctx));
+  const _pkSet = new Set(_pk || []);
+  const _showAll = !!_pk && _rsAllSteps.has(r.t);
+  const steps = (_pk && !_showAll) ? allSteps.filter(st => _pkSet.has(st) || checks[st]) : allSteps;
+  const _allLink = _pk ? `<span class="rsn-pk-clear" onclick="event.stopPropagation();_rsToggleAllSteps(decodeURIComponent('${encodeURIComponent(r.t).replace(/'/g, '%27')}'))">${_showAll ? 'Only the picked ' + _pk.length : 'Show all ' + allSteps.length}</span>` : '';
   const nextStep = steps.find(s => !checks[s]);
   // ⭐ TICK STEPS HERE (v415). Lincoln: "Once you're in the run sheet, everything gets
   // done from there", but steps could only be ticked back on the clock list. Same call
@@ -28546,10 +28647,11 @@ function _rsStepsHtml(r, ctx, stepsOf) {
     const when = [_sAt[s] ? _stepTime(_sAt[s]) : '', mins ? fmtMin(mins) : ''].filter(Boolean).join(' · ');
     // Planning can't tick a step, so it gets no box to tick.
     const mark = live ? `<span class="rsn-cb">${ticked ? '✓' : ''}</span>` : `<span class="rsn-dot">${ticked ? '✓' : '·'}</span>`;
-    return `<div class="rsn-st${ticked ? ' ticked' : ''}${isCur ? ' cur' : ''}"${tap}>${mark}<span class="rsn-st-t">${_escHtml(s)}</span>${(ticked && when) ? `<span class="rsn-st-m">${when}</span>` : ''}</div>`;
+    return `<div class="rsn-st${ticked ? ' ticked' : ''}${isCur ? ' cur' : ''}${(_showAll && !_pkSet.has(s)) ? ' unpicked' : ''}"${tap}>${mark}<span class="rsn-st-t">${_escHtml(s)}</span>${(ticked && when) ? `<span class="rsn-st-m">${when}</span>` : ''}</div>`;
   }).join('');
-  const nDone = steps.filter(s => checks[s]).length;
-  return `<div class="rsn-steps${r.isNow ? ' now' : ''}${(r.isNow && live && clockState.onBreak) ? ' brk-on' : ''}${live ? '' : ' plan'}"><div class="rsn-steps-h">STEPS · ${live ? `${nDone} of ${steps.length} done` : steps.length}</div>${rows}</div>`;
+  const _nIn = _pk ? _pk.length : allSteps.length;
+  const nDone = (_pk || allSteps).filter(s => checks[s]).length;
+  return `<div class="rsn-steps${r.isNow ? ' now' : ''}${(r.isNow && live && clockState.onBreak) ? ' brk-on' : ''}${live ? '' : ' plan'}"><div class="rsn-steps-h">STEPS · ${live ? `${nDone} of ${_nIn} done` : (_pk ? `${_nIn} of ${allSteps.length} picked` : _nIn)}${_allLink}</div>${rows}</div>`;
 }
 
 // Which of a row's steps are ticked. The row in hand reads the live boxes. A FINISHED
@@ -29588,6 +29690,48 @@ function _orgToggleSteps(item) {
   if (_expandedChecklistItems.has(item)) _expandedChecklistItems.delete(item); else _expandedChecklistItems.add(item);
   _renderClOrganiseBody();
 }
+// 🪜 PICK A STEP FOR THIS RUN (v547). Same scope rule as a task flag: the block this
+// sheet arranges, else the running clock. Picking a step of a task that isn't on the run
+// yet puts the task on too, since that's plainly what's wanted (one tap, not two).
+function _orgPickScope() {
+  const job = _clOrganiseTask; if (!job) return null;
+  const pid = _clTargetPlanId();
+  if (pid) {
+    const m = getPlannerChecklist(); const rec = m[pid] || (m[pid] = { flags: {} });
+    return { job, pid, picks: rec.stepPicks || (rec.stepPicks = {}),
+      save: () => { if (!Object.keys(rec.stepPicks).length) delete rec.stepPicks; savePlannerChecklist(m); } };
+  }
+  if (clockState && clockState.running && clockState.task === job) {
+    return { job, pid: null, picks: clockState.stepPicks || (clockState.stepPicks = {}),
+      save: () => { if (!Object.keys(clockState.stepPicks).length) delete clockState.stepPicks; _storeSet('kr_clock', JSON.stringify(clockState)); } };
+  }
+  return null;
+}
+function _orgAfterPick(sc, item) {
+  if (sc.picks[item] && !_editTargetFlags()[item]) toggleChecklistFlag(sc.job, item);   // also re-sizes and redraws
+  if (sc.pid) { _applyBlockEstimate(sc.pid); try { renderPlannerScreen(); } catch (e) {} }
+  else _refreshChecklistSurfaces(sc.job);
+  _renderClOrganiseBody();
+  const all = stepsFor(sc.job, item).length, l = _pickedList(sc.job, item, sc.picks);
+  const mins = _taskMinsFor(sc.job, item, _taskEstMap(), getJobTimers(), sc.picks);
+  showToast(item + ': ' + (l.length && l.length < all ? l.length + ' of ' + all + ' steps' : 'all ' + all + ' steps') + (mins ? ' · ~' + fmtMin(mins) : ''));
+}
+function _orgPickStep(item, step) {
+  if (Date.now() < _clSwipeBlockClickUntil) return;
+  const sc = _orgPickScope(); if (!sc) return;
+  const cur = _pickedList(sc.job, item, sc.picks);
+  const i = cur.indexOf(step);
+  if (i >= 0) cur.splice(i, 1); else cur.push(step);
+  if (cur.length) sc.picks[item] = cur; else delete sc.picks[item];
+  sc.save();
+  _orgAfterPick(sc, item);
+}
+function _orgClearPicks(item) {
+  const sc = _orgPickScope(); if (!sc) return;
+  delete sc.picks[item];
+  sc.save();
+  _orgAfterPick(sc, item);
+}
 let _orgHelpOpen = false;
 function _orgHelpToggle() { _orgHelpOpen = !_orgHelpOpen; _renderClOrganiseBody(); }
 function _clOrgRenameBatch(name) {
@@ -29684,7 +29828,7 @@ function _renderClOrganiseBody() {
     const _eOnJob = new Set(SUBTASKS[task] || []);   // stale flags count nowhere (v435)
     const _eTmr = getJobTimers();
     Object.keys(flags).filter(t => _eOnJob.has(t)).forEach(item => {
-      const a = _taskMinsFor(task, item, _eMap, _eTmr);   // ⏱ v446
+      const a = _taskMinsFor(task, item, _eMap, _eTmr, clockState.stepPicks);   // ⏱ v446 · 🪜 v547
       if (isFinite(a) && a > 0) { const l = _eLt[item] >= 1 ? _eLt[item] : 1; _eSum += a * l; _eN++; if (l > 1) _eLapped = true; }
     });
     if (_eN > 0 && _eSum > 0) {
@@ -29717,6 +29861,8 @@ function _renderClOrganiseBody() {
   const _oLast = _lastDoneAny(task);   // 🗓 last-done per task, same one pass; any job since v521
   const _oSteps = learnedStepsResolver(task), _oGuide = guidesResolver(task), _oMm = _mediaMaps(task), _oTmr = getJobTimers();
   const _oChecks = (_live && clockState.stepChecks) || {};
+  // 🪜 v547: steps are picked here, for the block or the running clock this sheet arranges.
+  const _oPicks = (pid && _clEditScope === 'plan') ? _stepPicksFor(task, pid) : (_live ? (clockState.stepPicks || {}) : null);
   // ▶ The task the run sheet is timing right now wears the filled mark (none on a break).
   let _oNowT = null;
   if (_live && !clockState.onBreak) { try { const n = _rsRowsFor(null).find(r => r.isNow); _oNowT = (n && !n.brk) ? n.t : null; } catch (e) {} }
@@ -29739,7 +29885,9 @@ function _renderClOrganiseBody() {
       : (_reps ? `<span class="rsn-lap solo" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()"><b${_undo}>🔁 ${_reps}</b></span>` : '');
     // What the old clock list carried, on the line that's already there.
     const _st = _oSteps(s), _stOpen = _st.length && _expandedChecklistItems.has(s);
-    const _stBtn = _st.length ? `<span class="rsn-steps-btn" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_orgToggleSteps(decodeURIComponent('${_lapEnc(s)}'))">${_rsIcon('list')}<span>${_st.length} step${_st.length === 1 ? '' : 's'}</span><span class="rsi rsi-chev${_stOpen ? ' open' : ''}"></span></span>` : '';
+    const _pkL = (_oPicks && _st.length) ? _pickedList(task, s, _oPicks) : [];
+    const _pkPart = _pkL.length > 0 && _pkL.length < _st.length;
+    const _stBtn = _st.length ? `<span class="rsn-steps-btn" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_orgToggleSteps(decodeURIComponent('${_lapEnc(s)}'))">${_rsIcon('list')}<span>${_pkPart ? _pkL.length + ' of ' + _st.length + ' steps' : _st.length + ' step' + (_st.length === 1 ? '' : 's')}</span><span class="rsi rsi-chev${_stOpen ? ' open' : ''}"></span></span>` : '';
     const _g = _oGuide(s);
     const _gLink = _guideHasContent(_g) ? `<span class="rsn-guide" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();viewSubtaskGuide(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(task)}'))">${_g.url ? 'Watch' : 'Guide'}</span>` : '';
     const _extras = _timerChip(task, s, _oTmr, 'var(--rsn-orange)') + _gLink + _taskMediaChips(task, s, 'var(--rsn-sub)', _oMm, true) + _stBtn;
@@ -29747,7 +29895,19 @@ function _renderClOrganiseBody() {
     const _cmtHtml = _cmts.map(c => `<div class="rsn-cmt">💬 ${_escHtml(c.text)} <span>· ${_timeShort(c.at)}</span></div>`).join('');
     // Steps are read here and ticked on the run sheet with their task.
     const _oAt = (_stOpen && _live) ? _rsStepTimes({ t: s }) : {};
-    const _stPanel = _stOpen ? `<div class="rsn-steps plan" onclick="event.stopPropagation()"><div class="rsn-steps-h">STEPS · ${_st.length}</div>${_st.map(st => { const on = !!(_oChecks[s] && _oChecks[s][st]); return `<div class="rsn-st${on ? ' ticked' : ''}"><span class="rsn-dot">${on ? '✓' : '·'}</span><span class="rsn-st-t">${_escHtml(st)}</span>${(on && _oAt[st]) ? `<span class="rsn-st-m">${_stepTime(_oAt[st])}</span>` : ''}</div>`; }).join('')}<div class="rsn-add-step" onclick="event.stopPropagation();openSubtaskStepsEditor(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(task)}'))">＋ Add step</div></div>` : '';
+    // 🪜 v547: a box on each step picks it for this run. The heading says how many and
+    // what they cost; the unpicked ones fade but stay, so a pick is one tap to undo.
+    const _pkSet = new Set(_pkL);
+    const _pkMins = _pkPart ? _taskMinsFor(task, s, _oAvg, _oTmr, _oPicks) : 0;
+    const _stHead = !_oPicks ? `STEPS · ${_st.length}`
+      : (_pkL.length
+        ? `STEPS · ${_pkL.length} of ${_st.length} picked${_pkMins ? ' · ~' + fmtMin(_pkMins) : ''}<span class="rsn-pk-clear" onclick="event.stopPropagation();_orgClearPicks(decodeURIComponent('${_lapEnc(s)}'))">Clear</span>`
+        : `STEPS · ${_st.length}<span class="rsn-pk-hint">Tick the ones to do this run</span>`);
+    const _stPanel = _stOpen ? `<div class="rsn-steps plan" onclick="event.stopPropagation()"><div class="rsn-steps-h">${_stHead}</div>${_st.map(st => {
+      const on = !!(_oChecks[s] && _oChecks[s][st]);
+      const _tm = (on && _oAt[st]) ? `<span class="rsn-st-m">${_stepTime(_oAt[st])}</span>` : '';
+      if (_oPicks) { const pk = _pkSet.has(st); return `<div class="rsn-st pick${on ? ' ticked' : ''}${(_pkL.length && !pk) ? ' unpicked' : ''}" onclick="event.stopPropagation();_orgPickStep(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(st)}'))"><span class="rsn-cb${pk ? ' on' : ''}">${pk ? '✓' : ''}</span><span class="rsn-st-t">${_escHtml(st)}</span>${_tm}</div>`; }
+      return `<div class="rsn-st${on ? ' ticked' : ''}"><span class="rsn-dot">${on ? '✓' : '·'}</span><span class="rsn-st-t">${_escHtml(st)}</span>${_tm}</div>`; }).join('')}<div class="rsn-add-step" onclick="event.stopPropagation();openSubtaskStepsEditor(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(task)}'))">＋ Add step</div></div>` : '';
     // 🗓 WHEN THIS TASK WAS LAST DONE. Deciding what to flag for a planned run, "12 days
     // ago" is the fact that makes the decision. "~5m avg · 46×" says how long and how
     // often; it never said WHEN.
