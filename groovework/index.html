@@ -3953,7 +3953,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.547';
+const APP_VERSION = '2026-06-21.548';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -28471,9 +28471,11 @@ function _rsRender() {
     const _rPk = nSteps ? _pickedSteps(ctx.job, r.t, _rsPicks(ctx)) : null;
     const _nIn = _rPk ? _rPk.length : nSteps;
     const _stTicked = (_rPk || stepsOf(r.t)).filter(st => _stSet.has(st)).length;
-    const _stWords = !_stTicked ? (_rPk ? `${_nIn} of ${nSteps} steps` : `${nSteps} step${nSteps === 1 ? '' : 's'}`)
+    const _stWords0 = !_stTicked ? (_rPk ? `${_nIn} of ${nSteps} steps` : `${nSteps} step${nSteps === 1 ? '' : 's'}`)
       : (_stTicked >= _nIn ? `all ${_nIn} done`
       : (r.isDone ? `${_stTicked} of ${_nIn} done` : `${_nIn - _stTicked} of ${_nIn} left`));
+    // 🪜 v548 (Lincoln, 2 Dec 2026): picked steps say what they cost, right on the count.
+    const _stWords = _stWords0 + ((_rPk && !r.isDone && r.mins > 0) ? ` · ~${fmtMin(r.mins)}` : '');
     const lap = r.lapTotal > 1 ? `<span style="font-size:11px;font-weight:700;color:#30d158;flex-shrink:0;">🔁 ${r.lapIdx}/${r.lapTotal}</span>` : '';
     // ▣ the batch this task sits in — the run sheet flattens batches away, so
     // without this you lose which part of the job you're in.
@@ -29887,7 +29889,8 @@ function _renderClOrganiseBody() {
     const _st = _oSteps(s), _stOpen = _st.length && _expandedChecklistItems.has(s);
     const _pkL = (_oPicks && _st.length) ? _pickedList(task, s, _oPicks) : [];
     const _pkPart = _pkL.length > 0 && _pkL.length < _st.length;
-    const _stBtn = _st.length ? `<span class="rsn-steps-btn" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_orgToggleSteps(decodeURIComponent('${_lapEnc(s)}'))">${_rsIcon('list')}<span>${_pkPart ? _pkL.length + ' of ' + _st.length + ' steps' : _st.length + ' step' + (_st.length === 1 ? '' : 's')}</span><span class="rsi rsi-chev${_stOpen ? ' open' : ''}"></span></span>` : '';
+    const _pkMins = _pkPart ? _taskMinsFor(task, s, _oAvg, _oTmr, _oPicks) : 0;   // v548: on the count too
+    const _stBtn = _st.length ? `<span class="rsn-steps-btn" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_orgToggleSteps(decodeURIComponent('${_lapEnc(s)}'))">${_rsIcon('list')}<span>${_pkPart ? _pkL.length + ' of ' + _st.length + ' steps' + (_pkMins ? ' · ~' + fmtMin(_pkMins) : '') : _st.length + ' step' + (_st.length === 1 ? '' : 's')}</span><span class="rsi rsi-chev${_stOpen ? ' open' : ''}"></span></span>` : '';
     const _g = _oGuide(s);
     const _gLink = _guideHasContent(_g) ? `<span class="rsn-guide" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();viewSubtaskGuide(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(task)}'))">${_g.url ? 'Watch' : 'Guide'}</span>` : '';
     const _extras = _timerChip(task, s, _oTmr, 'var(--rsn-orange)') + _gLink + _taskMediaChips(task, s, 'var(--rsn-sub)', _oMm, true) + _stBtn;
@@ -29898,7 +29901,6 @@ function _renderClOrganiseBody() {
     // 🪜 v547: a box on each step picks it for this run. The heading says how many and
     // what they cost; the unpicked ones fade but stay, so a pick is one tap to undo.
     const _pkSet = new Set(_pkL);
-    const _pkMins = _pkPart ? _taskMinsFor(task, s, _oAvg, _oTmr, _oPicks) : 0;
     const _stHead = !_oPicks ? `STEPS · ${_st.length}`
       : (_pkL.length
         ? `STEPS · ${_pkL.length} of ${_st.length} picked${_pkMins ? ' · ~' + fmtMin(_pkMins) : ''}<span class="rsn-pk-clear" onclick="event.stopPropagation();_orgClearPicks(decodeURIComponent('${_lapEnc(s)}'))">Clear</span>`
