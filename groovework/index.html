@@ -3954,7 +3954,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.550';
+const APP_VERSION = '2026-06-21.551';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -10884,6 +10884,7 @@ function restoreDeletedEntry() {
   if (!trash.length) return;
   const item = trash.shift();
   delete item.deletedAt;
+  if (item.id) _recRestoreIntent.add(item.id);   // ⭐⭐ v551: Undo is the one thing that may replace a waiting delete
   entries.unshift(item);
   entries.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   saveEntries();
@@ -13557,6 +13558,14 @@ const _recDelIntent = new Set();
 // After a delete, the marker waits out the 5-minute undo on Timesheets (plus a little),
 // so an undo inside it never reaches the server as a delete it can't take back.
 const _REC_DEL_HOLD_MS = 5 * 60 * 1000 + 30 * 1000;
+// ⭐⭐ A WAITING DELETE WINS (v551, Lincoln 2 Dec 2026: "A waiting delete should always win
+// over any other change to that timesheet"). The real delete test on v550 failed: in the
+// 5-minute wait the next sync read the timesheet back from the server, then the Google
+// Sheet upload marked it sent, which counted as an edit and REPLACED the waiting delete
+// (one waiting change per timesheet), so an ordinary copy went up instead. Now nothing
+// but Undo can replace a waiting delete: the Sheet upload, a sync, any background save
+// leave it waiting. Undo (restoreDeletedEntry) is the one way back, so it alone says so here.
+const _recRestoreIntent = new Set();
 const KR_REC_TABLES = {
   // 📥 Inbox — decided 31 Aug, option C: your captures are yours. Ethan's tray
   // is his. This stage exists to BACK IT UP, not to share it.
@@ -13701,7 +13710,12 @@ function _recScan(name) {
       const fp = _recFingerprint(JSON.stringify(rec));
       next[id] = fp;
       if (desc.colsOf) nextCols[id] = desc.colsOf(rec);
-      if (prev[id] !== fp) { mine[id] = { op: 'set', at: Date.now() }; changed = true; }
+      if (prev[id] !== fp) {
+        // ⭐⭐ v551: a waiting delete wins over every other change except Undo.
+        if (desc.ledger && mine[id] && mine[id].op === 'del' && !_recRestoreIntent.has(id)) { /* stays a delete */ }
+        else { mine[id] = { op: 'set', at: Date.now() }; changed = true; }
+      }
+      _recRestoreIntent.delete(id);
     });
     // Gone from the list → a tombstone, never a silent absence. A row that simply
     // vanishes can never be seen by a delta pull, so the delete would not travel.
@@ -13970,6 +13984,14 @@ async function _recPull(name) {
   }
 
   let shrunk = false;
+  // ⭐⭐ v551: THIS PHONE'S WAITING CHANGE WINS. The pull re-reads the newest row on purpose
+  // (gte), so right after a clock-out-then-delete it would read the timesheet straight
+  // back while its delete waits out the undo window (the 2 Dec failure). A copy from the
+  // server is never applied over a timesheet with a change still waiting to go up from
+  // here: that change is newer, and it goes up next. A "deleted" marker from the server
+  // always applies (a delete wins everywhere); the waiting edit it meets is then for a
+  // timesheet that's gone, so the next push drops it rather than sending it.
+  const _waiting = desc.ledger ? new Set(Object.keys(_recRead(KR_REC_OUTBOX, '{}')[name] || {})) : null;
   if (hydrate && incoming.length) {
     _syncApplying = true;
     try {
@@ -13988,6 +14010,7 @@ async function _recPull(name) {
         // revises. Rows arrive ordered by created_at, so applying them in order
         // leaves the newest revision standing — which is the whole resolution.
         if (desc.ledger) r = Object.assign({}, r, { id: r.entry_id, deleted_at: r.deleted ? 'x' : null });
+        if (_waiting && _waiting.has(r.id) && !r.deleted_at) return;   // ⭐⭐ v551: the change waiting here wins
         const here = pos[r.id] === undefined ? null : list[pos[r.id]];
         if (r.deleted_at) {
           if (here) { list.splice(pos[r.id], 1); list.forEach((x, i) => { const id = desc.idOf(x); if (id) pos[id] = i; }); touched = true; applied++; }
