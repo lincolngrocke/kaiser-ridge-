@@ -1197,8 +1197,8 @@
   .rsn-st.ticked .rsn-cb { background: var(--rsn-green); border-color: var(--rsn-green); }
   /* 🪜 v547 picked steps */
   .rsn-steps.plan .rsn-st.pick { cursor: pointer; padding: 6px 0; }
-  .rsn-st.pick .rsn-cb { background: var(--rsn-card); border-color: var(--rsn-check); }
-  .rsn-st.pick .rsn-cb.on { background: var(--rsn-blue); border-color: var(--rsn-blue); }
+  .rsn-st.pick .rsn-st-go { flex-shrink: 0; margin-top: 2px; }
+  .rsn-st-avg { font-size: 12px; font-weight: 700; color: var(--rsn-green, #1a7f37); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
   .rsn-st.unpicked { opacity: 0.45; }
   .rsn-pk-clear { float: right; color: var(--rsn-blue); font-weight: 700; cursor: pointer; padding-left: 10px; }
   .rsn-pk-hint { float: right; font-weight: 500; color: var(--rsn-sub); padding-left: 10px; }
@@ -3954,7 +3954,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.551';
+const APP_VERSION = '2026-06-21.552';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -19292,18 +19292,32 @@ function _pickedSteps(job, task, picks) {
   const l = _pickedList(job, task, picks);
   return (l.length && l.length < stepsFor(job, task).length) ? l : null;
 }
-function _pickedShare(job, task, picked) {
-  if (!picked || !picked.length) return 1;
+// Each step's weight: its learned average, or the average of the steps that have one.
+function _stepWeights(job, task) {
   const all = stepsFor(job, task);
-  if (!all.length) return 1;
   const maps = _stepHistMaps();
   const w = all.map(st => _stepAvgMin(task, st, maps));
   const known = w.filter(x => x > 0);
   const fill = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
   const wt = {}; all.forEach((st, i) => { wt[st] = w[i] > 0 ? w[i] : fill; });
-  const total = all.reduce((a, st) => a + wt[st], 0);
+  return { all, wt, total: all.reduce((a, st) => a + wt[st], 0) };
+}
+function _pickedShare(job, task, picked) {
+  if (!picked || !picked.length) return 1;
+  const { all, wt, total } = _stepWeights(job, task);
+  if (!all.length) return 1;
   const part = picked.reduce((a, st) => a + (wt[st] || 0), 0);
   return total > 0 ? Math.min(1, part / total) : 1;
+}
+// { step: minutes } — what each step costs of the task's time (v552). The same share the
+// heading's total is built from, so the minutes beside the picked steps add up to it.
+function _stepShareMins(job, task, taskMins) {
+  const out = {};
+  if (!(taskMins > 0)) return out;
+  const { all, wt, total } = _stepWeights(job, task);
+  if (!(total > 0)) return out;
+  all.forEach(st => { out[st] = taskMins * wt[st] / total; });
+  return out;
 }
 // Which of a timesheet's ticks were part-task runs: kept out of the task's average.
 function _partOccs(e) {
@@ -29970,10 +29984,14 @@ function _renderClOrganiseBody() {
       : (_pkL.length
         ? `STEPS · ${_pkL.length} of ${_st.length} picked${_pkMins ? ' · ~' + fmtMin(_pkMins) : ''}<span class="rsn-pk-clear" onclick="event.stopPropagation();_orgClearPicks(decodeURIComponent('${_lapEnc(s)}'))">Clear</span>`
         : `STEPS · ${_st.length}<span class="rsn-pk-hint">Tick the ones to do this run</span>`);
+    // v552 (Lincoln, 2 Dec 2026): a tick read as "done", so a picked step wears the task's
+    // own green ▶ (on this run), an unpicked one the grey ▶, exactly as tasks do above. And
+    // each picked step says what it costs, from the same shares as the heading's total.
+    const _stMins = (_oPicks && _stOpen) ? _stepShareMins(task, s, _taskMinsFor(task, s, _oAvg, _oTmr)) : {};
     const _stPanel = _stOpen ? `<div class="rsn-steps plan" onclick="event.stopPropagation()"><div class="rsn-steps-h">${_stHead}</div>${_st.map(st => {
       const on = !!(_oChecks[s] && _oChecks[s][st]);
       const _tm = (on && _oAt[st]) ? `<span class="rsn-st-m">${_stepTime(_oAt[st])}</span>` : '';
-      if (_oPicks) { const pk = _pkSet.has(st); return `<div class="rsn-st pick${on ? ' ticked' : ''}${(_pkL.length && !pk) ? ' unpicked' : ''}" onclick="event.stopPropagation();_orgPickStep(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(st)}'))"><span class="rsn-cb${pk ? ' on' : ''}">${pk ? '✓' : ''}</span><span class="rsn-st-t">${_escHtml(st)}</span>${_tm}</div>`; }
+      if (_oPicks) { const pk = _pkSet.has(st); const _m = (pk && _stMins[st] > 0) ? `<span class="rsn-st-avg">~${fmtMin(_stMins[st])}</span>` : ''; return `<div class="rsn-st pick${on ? ' ticked' : ''}${(_pkL.length && !pk) ? ' unpicked' : ''}" onclick="event.stopPropagation();_orgPickStep(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(st)}'))"><span class="rsi rsi-go${pk ? '' : ' off'} rsn-st-go"></span><span class="rsn-st-t">${_escHtml(st)}</span>${_m}${_tm}</div>`; }
       return `<div class="rsn-st${on ? ' ticked' : ''}"><span class="rsn-dot">${on ? '✓' : '·'}</span><span class="rsn-st-t">${_escHtml(st)}</span>${_tm}</div>`; }).join('')}<div class="rsn-add-step" onclick="event.stopPropagation();openSubtaskStepsEditor(decodeURIComponent('${_lapEnc(s)}'), decodeURIComponent('${_lapEnc(task)}'))">＋ Add step</div></div>` : '';
     // 🗓 WHEN THIS TASK WAS LAST DONE. Deciding what to flag for a planned run, "12 days
     // ago" is the fact that makes the decision. "~5m avg · 46×" says how long and how
