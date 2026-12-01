@@ -3435,10 +3435,14 @@
       </div>
 
       <div class="form-row"><div class="form-label">Job Name</div>
-        <input class="form-select" id="dir-task" type="text" placeholder="e.g. Change over tiny house" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
+        <!-- v556 (Lincoln, 2 Dec 2026): a long job name ran off the edge of a one-line box. It is
+             a box that grows onto more lines now (_dirTaskFit). Return never adds a line break:
+             a job name is one line of text, it just wraps to show it. -->
+        <textarea class="form-select" id="dir-task" rows="1" placeholder="e.g. Change over tiny house"
           autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" name="kr-label-text" data-lpignore="true" data-1p-ignore
-          oninput="updateRestoreSubtasksBtn(this.value.trim())"
-          style="font-size:16px;border:none;width:100%;text-align:right;background:transparent;color:var(--text);">
+          oninput="_dirTaskOneLine(this);_dirTaskFit(this);updateRestoreSubtasksBtn(this.value.trim())"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+          style="font-size:16px;line-height:1.35;border:none;width:100%;text-align:right;background:transparent;color:var(--text);resize:none;overflow:hidden;padding:0;margin:0;font-family:inherit;display:block;"></textarea>
       </div>
 
       <!-- 🗓 v555: shown only once this job has answered "Is this the same task?" -->
@@ -3971,7 +3975,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.555';
+const APP_VERSION = '2026-06-21.556';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -16879,6 +16883,7 @@ function openDirAddTask() {
   const addNameField = document.getElementById('dir-task');
   addNameField.value = '';
   addNameField.placeholder = 'e.g. Change over tiny house';
+  _dirTaskFitSoon(addNameField);
   document.getElementById('dir-delete-wrap').style.display = 'none';
   document.getElementById('dir-duplicate-wrap').style.display = 'none';
   populateDirGroupDropdown('');
@@ -16936,6 +16941,7 @@ function openDirEditTask(encodedKey) {
   const editNameField = document.getElementById('dir-task');
   editNameField.value = task;
   editNameField.placeholder = 'e.g. Change over tiny house';
+  _dirTaskFitSoon(editNameField);
   document.getElementById('dir-delete-wrap').style.display = 'block';
   document.getElementById('dir-duplicate-wrap').style.display = 'block';
   populateDirGroupDropdown(realGrp);
@@ -17016,6 +17022,7 @@ function duplicateDirTask() {
   const nameField = document.getElementById('dir-task');
   nameField.value = task;
   nameField.placeholder = `e.g. ${task} (copy)`;
+  _dirTaskFitSoon(nameField);
   nameField.focus();
   nameField.select();
   updateRestoreSubtasksBtn('');
@@ -20644,6 +20651,20 @@ function openTaskReminder(idx) {
 }
 // The job whose Edit screen is open (Job→Task→Step: the directory "task" is the job).
 function _dirJobName() { return _dirEditingKey ? _dirEditingKey.split('||')[2] : ''; }
+// v556: the Job Name box grows to fit, and sits right-aligned like the other rows while it
+// fits on one line, left-aligned once it wraps so a long name reads naturally.
+function _dirTaskFit(el) {
+  if (!el) return;
+  el.style.height = 'auto';
+  const h = el.scrollHeight;
+  el.style.height = h + 'px';
+  const line = parseFloat(getComputedStyle(el).lineHeight) || 22;
+  el.style.textAlign = h > line * 1.5 ? 'left' : 'right';
+}
+// The sheet is still opening when the name is filled in, so measure once it has a width.
+function _dirTaskFitSoon(el) { _dirTaskFit(el); requestAnimationFrame(() => _dirTaskFit(el)); setTimeout(() => _dirTaskFit(el), 350); }
+// A pasted name keeps no line breaks.
+function _dirTaskOneLine(el) { if (/[\r\n]/.test(el.value)) { const p = el.selectionStart; el.value = el.value.replace(/[\r\n]+/g, ' '); try { el.setSelectionRange(p, p); } catch (e) {} } }
 let _taskRemIndex = -1, _taskRemRepeat = '';
 function _setTaskRemRepeatUI() {
   const s = document.getElementById('task-remind-repeat-state');
