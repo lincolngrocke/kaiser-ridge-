@@ -3989,7 +3989,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.557';
+const APP_VERSION = '2026-06-21.558';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -28112,7 +28112,7 @@ function _rsBreakMap(rows) {
     const mins = Math.round((b.end - b.start) / 60000);
     if (mins < 1) return;
     const row = ticked.find(r => new Date(r.doneAt).getTime() > b.start) || fallback;
-    if (row) (out[_rsKey(row.t, row.n)] = out[_rsKey(row.t, row.n)] || []).push({ start: b.start, mins });
+    if (row) (out[_rsKey(row.t, row.n)] = out[_rsKey(row.t, row.n)] || []).push({ start: b.start, mins, kind: _brkKindOf(b) });   // v558: kind, for its icon
   });
   return out;
 }
@@ -28234,7 +28234,10 @@ function _rsBrkTally() {
   const n = done + (clockState.onBreak ? 1 : 0);
   const mins = Math.round(_breakNowMs() / 60000);
   if (n >= 2) return ` · <span class="rsn-line-brk">${n} breaks, ${fmtMin(mins)} total</span>`;
-  if (n === 1 && !clockState.onBreak && mins >= 1) return ` · <span class="rsn-line-brk">${fmtMin(mins)} break</span>`;
+  if (n === 1 && !clockState.onBreak && mins >= 1) {
+    const _one = (clockState.breaks || []).find(b => b && isFinite(b.start) && isFinite(b.end) && b.end > b.start);
+    return ` · <span class="rsn-line-brk">${fmtMin(mins)} ${_brkKindOf(_one) === 'pause' ? 'paused' : 'break'}</span>`;   // v558
+  }
   return '';
 }
 function _rsLineSync() {
@@ -28685,9 +28688,13 @@ function _rsRender() {
     // v469, Lincoln 2 Nov 2026: no record of where a break was taken once it ended. So it
     // says when and how long, and shows as soon as the break ends, not only after the tick.
     const _myBrks = _brkOn[_rsKey(r.t, r.n)] || [];
+    // v558 (Lincoln, 2 Dec 2026): a Pause showed the cup. Each break wears its own icon now
+    // (‖ pause, cup short break, knife and fork meal break); three or more take the icon
+    // they share, else the cup.
+    const _sameKind = _myBrks.length && _myBrks.every(b => b.kind === _myBrks[0].kind) ? _myBrks[0].kind : 'coffee';
     const brkNote = !_myBrks.length ? '' : `<span style="font-size:11px;color:var(--rsn-orange);flex-shrink:0;" title="a break taken during this task, already deducted">${_myBrks.length > 2
-      ? `${_brkIco(false)} ${_myBrks.length} breaks · ${fmtMin(_myBrks.reduce((n, b) => n + b.mins, 0))}`
-      : _myBrks.map(b => `${_brkIco(false)} ${_rsHM(b.start)} · ${fmtMin(b.mins)}`).join(' &nbsp; ')}</span>`;
+      ? `${_brkIco(_sameKind)} ${_myBrks.length} ${_sameKind === 'pause' ? 'pauses' : 'breaks'} · ${fmtMin(_myBrks.reduce((n, b) => n + b.mins, 0))}`
+      : _myBrks.map(b => `${_brkIco(b.kind)} ${_rsHM(b.start)} · ${fmtMin(b.mins)}`).join(' &nbsp; ')}</span>`;
     // ⚡ A quick tick says so, 0m included (v431): "✓ 0m quick" is the receipt that the
     // swipe landed and the task before it kept its time.
     const _isQuick = r.isDone && ctx.kind === 'clock' && _rsTickIsQuick(r);
