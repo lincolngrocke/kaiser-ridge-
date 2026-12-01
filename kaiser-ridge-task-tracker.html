@@ -2155,13 +2155,14 @@
           Your jobs, tasks, settings and timesheets are saved on this phone. Tap Export Backup to keep a copy as a file, and Restore from Backup File to bring it back.
         </div>
         <div data-feature="sheet-link" style="font-size:13px; color:var(--subtext); line-height:1.6;">
-          Your jobs, tasks, guides, settings, and entries are saved only on this device.
-          Every clock-out automatically sends a full backup to Google Drive (“KR App Backups” folder) —
-          notes, pins, timesheets, settings, the lot. Lost or wiped phone? Install the app, set Your Name
-          and the Apps Script URL, then tap “Restore from Drive Backup”. Manual file export still works
-          as an extra copy.
+          <!-- v549 (Lincoln, 1 Dec 2026): said "saved only on this device", untrue once signed in. -->
+          Your jobs, tasks, settings and timesheets are saved on this phone, and backed up to your
+          account when you're signed in. With a Google Sheet linked, every clock-out also sends a full
+          backup to your Google Drive (“KR App Backups” folder). Lost or wiped phone? Install the app,
+          set Your Name and the Google Sheet link, then tap “Restore from Drive Backup”. Export Backup
+          keeps an extra copy as a file.
         </div>
-        <div id="last-backup-label" style="font-size:13px; color:var(--subtext);">No backup yet — tap "Export Backup" below to create one.</div>
+        <div id="last-backup-label" style="font-size:13px; color:var(--subtext);">No backup yet. Tap "Export Backup" below to make one.</div>
         <div id="backup-reminder" style="font-size:13px; line-height:1.5; padding:8px 10px; border-radius:8px; width:100%; box-sizing:border-box;"></div>
       </div>
     </div>
@@ -3953,7 +3954,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.548';
+const APP_VERSION = '2026-06-21.549';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -14721,7 +14722,7 @@ function updateLastBackupLabel() {
   const el = document.getElementById('last-backup-label');
   if (!el) return;
   const at = localStorage.getItem('kr_last_backup_at');
-  if (!at) { el.textContent = 'No backup yet — tap "Export Backup" below to create one.'; return; }
+  if (!at) { el.textContent = 'No backup yet. Tap "Export Backup" below to make one.'; return; }
   try {
     const d = new Date(at);
     // v546: in the iPhone app this is the copy kept on the phone, not a Drive backup.
@@ -14827,7 +14828,7 @@ function updateBackupBanner() {
     cls = 'warn';
     html = '⚠ No backup for 2 days. Last backup ' + ref + '. It keeps trying while the app is open.' + _why;
   } else if (!at && entries.length && now.getHours() >= BACKUP_DUE_HOUR) {
-    cls = 'warn'; html = '⚠ No backup yet — tap to export your data.';
+    cls = 'warn'; html = '⚠ No backup yet. Tap to export your data.';
   } else if (at) {
     cls = 'ok';  html = 'Last backup ' + ref;
   } else {
