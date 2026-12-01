@@ -3954,7 +3954,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.549';
+const APP_VERSION = '2026-06-21.550';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -10863,6 +10863,7 @@ function deleteEntry() {
   // copies go too.
   if (!confirm('Delete this timesheet?\n\nIt will be permanently deleted and can\'t be recovered. You can undo it from the top of Timesheets for 5 minutes only.')) return;
   const removed = entries.find(e => e.id === editingId);
+  _recDelIntent.add(editingId);   // 🗑 v550: a real delete, so its marker goes up (after the undo window)
   entries = entries.filter(e => e.id !== editingId);
   saveEntries();
   // Stash so an accidental delete can be undone from the Timesheet
@@ -13542,6 +13543,20 @@ const KR_REC_SHADOW = 'kr_sync_rec_shadow';   // { table: { id: fingerprint } }
 // record is not a risk worth carrying for one line. Existing ids stay valid.
 function _newEntryId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+// 🗑 ONLY A REAL DELETE ERASES A TIMESHEET FROM THE SERVER (v550, Mitch and Lincoln,
+// 2 Dec 2026). The server now removes every copy of a timesheet when its "deleted"
+// marker arrives, and refuses that timesheet ever after (stage5 SQL). So a marker must
+// only go up when someone deleted it on purpose. Timesheets also leave this list for
+// reasons that are NOT a delete: moved out as someone else's ("Whose hours are these?",
+// which can put them back), "Remove entries that aren't yours" (this phone only),
+// "Clear all local data" and an undone clock-out. Those used to send a marker too.
+// Now a timesheet's marker is queued only when its id is in this set, which only the
+// Delete button (and an undone clock-out, which retires the id it used) put it in.
+// Every other vanish just drops out of the shadow and sends nothing.
+const _recDelIntent = new Set();
+// After a delete, the marker waits out the 5-minute undo on Timesheets (plus a little),
+// so an undo inside it never reaches the server as a delete it can't take back.
+const _REC_DEL_HOLD_MS = 5 * 60 * 1000 + 30 * 1000;
 const KR_REC_TABLES = {
   // 📥 Inbox — decided 31 Aug, option C: your captures are yours. Ethan's tray
   // is his. This stage exists to BACK IT UP, not to share it.
@@ -13699,6 +13714,9 @@ function _recScan(name) {
     const collapsed = prevIds.length >= 20 && gone.length > prevIds.length / 2;
     gone.forEach(id => {
       if (collapsed) { next[id] = prev[id]; if (prevCols[id]) nextCols[id] = prevCols[id]; return; }
+      // 🗑 v550: a timesheet that left the list without being deleted is not a delete.
+      if (desc.ledger && !_recDelIntent.has(id)) return;
+      _recDelIntent.delete(id);
       mine[id] = { op: 'del', at: Date.now(), cols: prevCols[id] || null };
       changed = true;
     });
@@ -13810,11 +13828,31 @@ async function _recPush(name) {
   // queued and pushed again on the next trip. Caught by the stage-1 harness.
   const q = _recRead(KR_REC_OUTBOX, '{}');
   const mine = q[name] || {};
-  const ids = Object.keys(mine);
+  let ids = Object.keys(mine);
   if (!ids.length) return 0;
 
   const byId = {};
   (desc.read() || []).forEach(r => { const id = desc.idOf(r); if (id) byId[id] = r; });
+  if (desc.ledger) {
+    // 🗑 v550. An edit queued for a timesheet that has since left this list (moved out,
+    // cleared) used to go up as a DELETE, because the row had nothing to read. It isn't
+    // one, so it is dropped from the queue and nothing is sent.
+    const orphan = ids.filter(id => mine[id].op !== 'del' && !byId[id]);
+    if (orphan.length) {
+      const now0 = _recRead(KR_REC_OUTBOX, '{}'), cur0 = now0[name] || {};
+      orphan.forEach(id => { if (cur0[id] && cur0[id].at === mine[id].at) delete cur0[id]; });
+      now0[name] = cur0; _recWrite(KR_REC_OUTBOX, now0);
+    }
+    // A delete waits out the undo window, then goes on the next sync (one is booked).
+    const t = Date.now();
+    const held = ids.filter(id => mine[id].op === 'del' && t - (mine[id].at || 0) < _REC_DEL_HOLD_MS);
+    if (held.length) {
+      const due = Math.min(...held.map(id => (mine[id].at || 0) + _REC_DEL_HOLD_MS)) - t;
+      setTimeout(() => _syncSchedule(500), Math.max(1000, due + 1000));
+    }
+    ids = ids.filter(id => !orphan.includes(id) && !held.includes(id));
+    if (!ids.length) return 0;
+  }
 
   // ⭐⭐ EVERY ROW IN ONE SEND CARRIES EXACTLY THE SAME KEYS (v546). The server
   // refuses a send whose rows differ in their keys (PostgREST PGRST102, a 400), and
@@ -13842,7 +13880,7 @@ async function _recPush(name) {
     if (desc.scope === 'user') row.user_id = uid;   // after colsOf: always the person sending
     // A delete keeps the row and stamps it. The payload is left as whatever we
     // last held so the record can still be described after it is gone.
-    const _gone = mine[id].op === 'del' || !byId[id];
+    const _gone = mine[id].op === 'del' || (!desc.ledger && !byId[id]);
     if (_gone) { if (desc.ledger) row.deleted = true; else row.deleted_at = new Date().toISOString(); }
     // A key whose value is undefined vanishes in JSON, which is a different key set.
     Object.keys(row).forEach(k => { if (row[k] === undefined) row[k] = null; });
@@ -15705,7 +15743,9 @@ function undoClockOut() {
   if (!r) { _storeRemove('kr_clockout_undo'); updateUndoClockOutBanner(); return; }
   if (clockState && clockState.running) { showToast('Clock out of the running job first'); return; }
   // 1. Drop the entry this clock-out created
-  if (r.entryId) { entries = entries.filter(e => e.id !== r.entryId); saveEntries(); }
+  // 🗑 v550: that timesheet is gone for good, so its marker goes up, and the resumed run
+  // takes a NEW id below, or its next clock-out would reuse one the server now refuses.
+  if (r.entryId) { _recDelIntent.add(r.entryId); entries = entries.filter(e => e.id !== r.entryId); saveEntries(); }
   // 1b. And the leftover block it parked: the run is back on the clock, so nothing is left over.
   try { if (r.task) _leftoverClear(r.task); } catch (e) {}
   // 2. Put the job's to-dos back exactly as they were (ticked ones return un-ticked)
@@ -15737,6 +15777,7 @@ function undoClockOut() {
   // 5. Resume the session
   clockState = r.clock;
   clockState.running = true;
+  clockState.tempId = _newEntryId();   // 🗑 v550: never reuse the id of the timesheet just deleted
   _storeSet('kr_clock', JSON.stringify(clockState));
   _storeRemove('kr_clockout_undo');
   renderClockState();
