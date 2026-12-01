@@ -3954,7 +3954,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.552';
+const APP_VERSION = '2026-06-21.553';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -23218,6 +23218,8 @@ function sharedJobApply(mode) {
 // ⚠️ Before hiding a screen, check what can only be reached THROUGH it and give
 // that its own door first. The Dashboard held the only route to the Times list.
 const KR_HIDDEN_FEATURES = [
+  { id: 'drop-mark', name: 'Mark a spot on the run sheet (📍)', since: 'v553',
+    what: 'While planning, tapping a row marked it "📍 things go under here", and parked rows could then be dropped under it with "⤵ Drop under 📍". Lincoln, 2 Dec 2026: no longer needed, because parking rows on the left and dragging them across works well. While hidden, a tap on a planning row does nothing.' },
   { id: 'sheet-link', name: 'Google Sheet link (iPhone app)', since: 'v546', nativeOnly: true,
     what: 'Linking your own Google Sheet in Settings, and everything that goes through it: Sync Now, backups and restores on Drive, photos sent to Drive, bookings and calendar. Lincoln, 27 Nov 2026: hidden in the iPhone app at launch, so photos stay only on the phone. While hidden the app sends nothing to a Sheet, even one already linked. The web app is unchanged.' },
   { id: 'email-signin', name: 'Emailed sign-in link (iPhone app)', since: 'v546', nativeOnly: true,
@@ -28260,7 +28262,7 @@ function _rsDayDate(ms) {
 function _rsDateBit(ms) { return `<span class="rsn-date"> · ${_rsDayDate(ms)}</span>`; }
 function _rsRunTop(job, planning, finMs, dayMs) {
   return `<div class="rsn-top"><div class="rsn-nav"><span class="rsn-brand">groovework</span>${planning ? '' : _rsNextHtml(finMs)}<span class="rsn-nav-r">${planning ? '' : _rsRunTools()}<span class="rsn-help" onclick="_rsHelpToggle()" title="How this screen works">?</span></span></div>`
-    + (_rsHelpOpen ? `<div class="rsn-help-text">${planning ? _RS_PLAN_HINT : _RS_RUN_HINT}</div>` : '')
+    + (_rsHelpOpen ? `<div class="rsn-help-text">${planning ? (featureHidden('drop-mark') ? _RS_PLAN_HINT.replace(' Or tap a row first to 📍 mark the spot, park the rows to move and tap ⤵ Drop under 📍.', '') : _RS_PLAN_HINT) : _RS_RUN_HINT}</div>` : '')
     + `<div class="rsn-kind">Run Sheet · ${planning ? 'Planning' : 'Running now'}${_rsDateBit(dayMs)}</div>${job ? `<div class="rsn-job">${_escHtml(job)}</div>` : ''}</div>`;
 }
 // ⭐ THE SLIM BAR SITS ON TOP OF THE BIG FINISH BLOCK, NOT BELOW IT. Its negative margin
@@ -28588,7 +28590,7 @@ function _rsRender() {
     // lands on a row and ticks off work that has not been done.
     // 📍 Planning: a tap marks this row as WHERE THINGS GO (v430). On the clock a tap
     // ticks, so marking is a planning-sheet gesture.
-    const _markTap = (ctx.kind === 'plan' && !_rsPlacing) ? ` onclick="_rsMark(decodeURIComponent('${_encArg(key)}'))"` : '';
+    const _markTap = (ctx.kind === 'plan' && !_rsPlacing && !featureHidden('drop-mark')) ? ` onclick="_rsMark(decodeURIComponent('${_encArg(key)}'))"` : '';   // 🙈 v553
     const tap = _rsMoveKey ? (r.isDone ? '' : _parkTap(key))
               : _rsPlacing ? _markTap
               : (r.tappable ? ` onclick="_rsTick(decodeURIComponent('${_enc}'))"`
@@ -28597,7 +28599,7 @@ function _rsRender() {
     // after you drop it so you can see where it landed.
     const _lifted = _rsMoveSet.includes(key) || _rsJustMoved.includes(key);
     const _marked = planning && key === _rsMarkKey && !_lifted;
-    const markChip = _marked ? '<span class="rsn-mark">📍 things go under here</span>' : '';
+    const markChip = (_marked && !featureHidden('drop-mark')) ? '<span class="rsn-mark">📍 things go under here</span>' : '';
     // ⏱ The task's timer: on the row you are on while clocked in, a live countdown beside
     // RUNNING NOW (patched every second by _pomoTick); everywhere else, its length.
     const _tm = timerFor(ctx.job, r.t, _tmrsR);
@@ -29206,6 +29208,7 @@ function _rsKeyName(key) {
   return t.length > 34 ? t.slice(0, 34).trimEnd() + '…' : t;
 }
 function _rsMark(key) {
+  if (featureHidden('drop-mark')) { _rsMarkKey = null; return; }   // 🙈 v553
   if (Date.now() < _clSwipeBlockClickUntil) return;   // a drag or swipe just happened
   if (_rsMoveSet.includes(key)) return;               // a held row cannot be its own landing spot
   const top = _rsRowTop(key);
@@ -29315,7 +29318,7 @@ function _rsParkHtml(rows) {
       <div class="rsn-pk-t">${r.brk ? _brkIco(_brkKindOf(r)) + ' ' : ''}${_escHtml(name)}</div>${meta ? `<div class="rsn-pk-m">${meta}</div>` : ''}
       <span class="rsn-pk-x" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_rsParkToggle(decodeURIComponent('${_encArg(k)}'))" title="put this one back">✕</span><span class="rsn-pk-arrow">➜</span></div>`;
   }).join('');
-  const mark = (_rsMarkKey && !_rsMoveSet.includes(_rsMarkKey))
+  const mark = (_rsMarkKey && !_rsMoveSet.includes(_rsMarkKey) && !featureHidden('drop-mark'))
     ? `<div class="rsn-park-drop" onclick="_rsDropUnderMark()">⤵ Drop ${keys.length > 1 ? 'all' : ''} under 📍 ${_escHtml(_rsKeyName(_rsMarkKey))}</div>` : '';
   return `<div class="rsn-park-h"><span>Parked · ${keys.length}</span><span class="rsn-park-back" onclick="_rsMoveClear();_rsRender()">Put back</span></div>
     <div class="rsn-park-tip">Drag one across to where it goes. Tap a row on the right to park it too.</div>${mark}${cards}`;
