@@ -1200,6 +1200,7 @@
   .rsn-st.pick .rsn-st-go { flex-shrink: 0; margin-top: 2px; }
   .rsn-st-avg { font-size: 12px; font-weight: 700; color: var(--rsn-green, #1a7f37); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
   .rsn-st.unpicked { opacity: 0.45; }
+  .rsn-last-job { color: var(--rsn-blue, #2f6fd6); cursor: pointer; }   /* 🗓 v555 */
   .rsn-pk-clear { float: right; color: var(--rsn-blue); font-weight: 700; cursor: pointer; padding-left: 10px; }
   .rsn-pk-hint { float: right; font-weight: 500; color: var(--rsn-sub); padding-left: 10px; }
   .rsn-st-t { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; color: var(--rsn-text); }
@@ -1735,6 +1736,16 @@
 </div>
 
 <!-- Share one job by code: the sender's code, and the receiver's "Add a shared job". See shareJobStart. -->
+<!-- 🗓 v555: "Is this the same task?" asked from a borrowed last-done date -->
+<div class="modal-backdrop" id="modal-lastdone-ask" style="z-index:440;" onclick="if(event.target===this){_lastDoneAskJob=null;closeModal('modal-lastdone-ask');}">
+  <div class="modal-sheet" style="padding:16px 20px 28px;">
+    <div class="modal-handle"></div>
+    <div style="font-size:18px;font-weight:700;margin:4px 0 8px;">Is this the same task?</div>
+    <div style="font-size:15px;line-height:1.45;color:var(--subtext);margin-bottom:18px;">It was last done on <b id="lastdone-ask-other" style="color:var(--text);"></b>. Should that count for <b id="lastdone-ask-job" style="color:var(--text);"></b> too?</div>
+    <button onclick="_lastDoneAnswer(true)" style="width:100%;padding:14px;margin-bottom:10px;border:none;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Yes, it's the same task</button>
+    <button onclick="_lastDoneAnswer(false)" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--text);font-size:16px;font-weight:600;cursor:pointer;">No, a different one</button>
+  </div>
+</div>
 <div class="modal-backdrop" id="modal-shared-job" style="z-index:420;" onclick="if(event.target===this)closeModal('modal-shared-job')">
   <div class="modal-sheet" style="padding:16px 20px 28px;">
     <div class="modal-handle"></div>
@@ -3430,6 +3441,12 @@
           style="font-size:16px;border:none;width:100%;text-align:right;background:transparent;color:var(--text);">
       </div>
 
+      <!-- 🗓 v555: shown only once this job has answered "Is this the same task?" -->
+      <div class="form-row" id="dir-lastdone-row" onclick="_dirToggleLastDone()" style="cursor:pointer;display:none;">
+        <div class="form-label">🗓 Last done</div>
+        <div id="dir-lastdone-state" style="flex:1;text-align:right;font-size:16px;color:var(--subtext);">Only this job</div>
+      </div>
+
       <div style="padding:16px 20px 8px;" data-feature="equipment">
         <div style="font-size:13px;font-weight:600;color:var(--subtext);margin-bottom:8px;">EQUIPMENT OPTIONS</div>
         <div id="dir-equipment-list"></div>
@@ -3954,7 +3971,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.554';
+const APP_VERSION = '2026-06-21.555';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -7221,11 +7238,20 @@ function _checklistItemLastDone(job) {
 // two cabins sharing task names can't be mistaken for each other. Display only:
 // _checklistItemLastDone stays per job, because the learned order and sorting read it.
 // { item: { at, job } }, where job is null for this job's own tick.
+// 🗓 IS ANOTHER JOB'S DATE THE SAME THING? (v555). Lincoln, 2 Dec 2026: Swap over compost toilet
+// Serene said "18 days ago on Swap over compost toilet Heritage": same task words, a different
+// toilet. v521's borrowing is right for routines (flossing, nails) and wrong for places. So
+// the borrowed job's name is a tap that asks once per job (_lastDoneAsk): No = this job only
+// ever shows its own dates ('own'); Yes = keep borrowing and stop asking ('any').
+// kr_lastdone_scope = { [job]: 'own' | 'any' }   synced, backed up, in the library, follows renames
+function getLastDoneScope() { try { return JSON.parse(localStorage.getItem('kr_lastdone_scope') || '{}') || {}; } catch (e) { return {}; } }
+function saveLastDoneScope(m) { return _storeSet('kr_lastdone_scope', JSON.stringify(m)); }
 function _lastDoneAny(job) {
   const out = {};
   if (!job) return out;
   const own = _checklistItemLastDone(job);
   Object.keys(own).forEach(k => { out[k] = { at: own[k], job: null }; });
+  if (getLastDoneScope()[job] === 'own') return out;   // 🗓 v555: this job's own dates only
   const take = (item, at, j) => {
     if (!item || !at || !j || j === job) return;
     const t = new Date(at).getTime();
@@ -7241,9 +7267,47 @@ function _lastDoneAny(job) {
   return out;
 }
 // The words for one of those: "13 days ago", "yesterday on Morning chores" or "not done yet".
-function _lastDoneHtml(o) {
+// `job` (v555): the job this line is shown on. Until that job has answered, a borrowed job's
+// name is a tap that asks whether it's the same task.
+function _lastDoneHtml(o, job) {
   if (!o) return '<span class="rsn-last none">not done yet</span>';
-  return `<span class="rsn-last">${_agoWords(o.at)}${o.job ? ` on ${_escHtml(o.job)}` : ''}</span>`;
+  if (!o.job) return `<span class="rsn-last">${_agoWords(o.at)}</span>`;
+  const ask = job && !getLastDoneScope()[job];
+  const enc = x => encodeURIComponent(x).replace(/'/g, '%27');
+  const name = ask
+    ? `<span class="rsn-last-job" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_lastDoneAsk(decodeURIComponent('${enc(job)}'), decodeURIComponent('${enc(o.job)}'))">${_escHtml(o.job)}</span>`
+    : _escHtml(o.job);
+  return `<span class="rsn-last">${_agoWords(o.at)} on ${name}</span>`;
+}
+let _lastDoneAskJob = null;
+function _lastDoneAsk(job, other) {
+  if (Date.now() < _clSwipeBlockClickUntil) return;
+  _lastDoneAskJob = job;
+  document.getElementById('lastdone-ask-other').textContent = other;
+  document.getElementById('lastdone-ask-job').textContent = job;
+  openModal('modal-lastdone-ask');
+}
+function _lastDoneAnswer(same) {
+  const job = _lastDoneAskJob; _lastDoneAskJob = null;
+  closeModal('modal-lastdone-ask');
+  if (!job) return;
+  const m = getLastDoneScope(); m[job] = same ? 'any' : 'own'; saveLastDoneScope(m);
+  _lastDoneRefresh(job);
+  showToast(same ? 'Other jobs still count for last done' : 'Last done now counts this job only');
+}
+// Redraw whatever is showing last-done words for this job.
+function _lastDoneRefresh(job) {
+  try { _refreshChecklistSurfaces(job); } catch (e) {}
+  try { const rs = document.getElementById('modal-run-sheet'); if (rs && rs.classList.contains('open')) _rsRender(); } catch (e) {}
+  try { if (_dirJobName() === job) renderDirSubtaskList(); } catch (e) {}
+  try { if (_plannerDetailId) { const p = _plannerPlans.find(x => x.id === _plannerDetailId); if (p && p.task === job) openPlannerDetail(_plannerDetailId); } } catch (e) {}
+}
+// Edit Job's line, shown once the job has answered: tap to switch.
+function _dirToggleLastDone() {
+  const job = _dirJobName(); if (!job) return;
+  const m = getLastDoneScope();
+  m[job] = m[job] === 'own' ? 'any' : 'own'; saveLastDoneScope(m);
+  _lastDoneRefresh(job);
 }
 function _checklistDurations() {
   if (!clockState) return {};
@@ -13157,6 +13221,9 @@ const KR_SYNC_KEYS = [
   // v498: the onboarding answers (survey, finish times, first jobs), kept with the
   // account so they can be analysed later. Lincoln, 15 Nov 2026: no new table.
   'kr_onboarding',
+  // v555: per job, whether "last done" may borrow another job's date ('own' = no, 'any' = yes,
+  // asked). Library data like the timers: it belongs to the job, on every device.
+  'kr_lastdone_scope',
 ];
 
 // ⭐ Per-member planner stores have DYNAMIC key names (kr_planner_m_<user_id> and
@@ -13301,7 +13368,7 @@ function _syncOutValue(k, raw) {
 // from the keys that predate this fix, so only the v441+ ones are caught up.
 // Every key added since v441. A phone that has never stored its known list treats these
 // as new, so one that jumps several versions at once still catches them all up.
-const _SYNC_KEYS_V441_PLUS = ['kr_task_video_by_job', 'kr_subtask_photos_by_job', 'kr_task_timer_by_job', 'kr_onboarding'];
+const _SYNC_KEYS_V441_PLUS = ['kr_task_video_by_job', 'kr_subtask_photos_by_job', 'kr_task_timer_by_job', 'kr_onboarding', 'kr_lastdone_scope'];
 function _syncMergeValue(k, serverRaw, localRaw) {
   let sv, lv;
   try { sv = JSON.parse(serverRaw || '{}') || {}; } catch (e) { sv = {}; }
@@ -14596,7 +14663,7 @@ const KR_BACKUP_KEYS = [
   'kr_sheet_url', 'kr_gmaps_key', 'kr_dark_mode',
   'kr_frequency_order', 'kr_group_order', 'kr_location_order', 'kr_equipment_order',
   'kr_planner', 'kr_projects', 'kr_inbox', 'kr_task_notes', 'kr_task_videos', 'kr_checklist_flags', 'kr_hidden_tasks', 'kr_task_merges', 'kr_subtask_origin', 'kr_pins_applied',
-  'kr_agents', 'kr_agent_runs', 'kr_planner_checklist', 'kr_pin_order', 'kr_subtask_photos', 'kr_subtask_photos_by_job', 'kr_task_video_by_job', 'kr_photo_pending', 'kr_task_timer_by_job', 'kr_job_reminders', 'kr_task_reminders',
+  'kr_agents', 'kr_agent_runs', 'kr_planner_checklist', 'kr_pin_order', 'kr_subtask_photos', 'kr_subtask_photos_by_job', 'kr_task_video_by_job', 'kr_photo_pending', 'kr_task_timer_by_job', 'kr_lastdone_scope', 'kr_job_reminders', 'kr_task_reminders',
   'kr_task_types', 'kr_job_runs', 'kr_job_flags', 'kr_task_moves', 'kr_job_horizon', 'kr_job_links', 'kr_task_batches', 'kr_time_excl',
   'kr_onboarding',   // v498: onboarding answers
   // Added v219 — these were silently LOST on restore (Lincoln's icon re-add restore
@@ -15351,7 +15418,7 @@ const KR_LIBRARY_KEYS = [
   'kr_equipment_master', 'kr_extra_frequencies', 'kr_extra_locations', 'kr_extra_clients',
   'kr_task_order', 'kr_frequency_order', 'kr_group_order', 'kr_location_order', 'kr_equipment_order',
   'kr_projects', 'kr_task_videos', 'kr_subtask_photos', 'kr_job_links', 'kr_task_batches',
-  'kr_subtask_photos_by_job', 'kr_task_video_by_job', 'kr_task_timer_by_job'
+  'kr_subtask_photos_by_job', 'kr_task_video_by_job', 'kr_task_timer_by_job', 'kr_lastdone_scope'
 ];
 
 function exportTaskLibrary() {
@@ -17691,6 +17758,8 @@ function renderDirSubtaskList(items) {
   const _ownGuides = (_jn && getJobGuides()[_jn]) || null;
   const _mmDir = _jn ? _mediaMaps(_jn) : null;   // 📷 ▶️ once per render (v441)
   const _hidHere = new Set(_jn ? (getHiddenTasks()[_jn] || []) : []);   // 🙈 v444
+  { const _lsRow = document.getElementById('dir-lastdone-row'), _lsv = _jn ? getLastDoneScope()[_jn] : null;   // 🗓 v555
+    if (_lsRow) { _lsRow.style.display = _lsv ? '' : 'none'; const st = document.getElementById('dir-lastdone-state'); if (st) st.textContent = _lsv === 'own' ? 'Only this job' : 'Counts other jobs'; } }
   const _TYMETA = {
     once:   { label: '1×', color: 'var(--subtext)', title: 'Once — tap to make it repeatable' },
     repeat: { label: '↻',  color: '#30d158',        title: 'Repeatable — tick it as many times as you do it' },
@@ -17754,7 +17823,7 @@ function renderDirSubtaskList(items) {
     { const _tc = _jn ? _timerChip(_jn, s) : ''; if (_tc) metaBits.push(_tc); }   // ⏱ v446
     const _ld = _dLast[s];
     const _timeBits = (_jn ? _avgMeta(s, _dAvg, _dCnt) : '')
-      + (_jn ? _lastDoneHtml(_ld) : '');
+      + (_jn ? _lastDoneHtml(_ld, _jn) : '');
     const metaLine = (_timeBits || metaBits.length) ? `<div class="dir-meta">${_timeBits}${metaBits.length ? `<span>${metaBits.join(' · ')}</span>` : ''}</div>` : '';
     return `
     <div id="strow-${i}" ontouchstart="stSwipeStart(event,${i})" ontouchmove="stSwipeMove(event)" ontouchend="stSwipeEnd(event)"
@@ -22601,6 +22670,7 @@ function saveDirTask() {
       { const jp = getJobPhotos(); if (jp[oldTask]) { if (!jp[task]) jp[task] = jp[oldTask]; delete jp[oldTask]; saveJobPhotos(jp); } }
       _pendingPhotosRekey(p => p.job === oldTask, p => Object.assign({}, p, { job: task }));   // waiting pictures (v445)
       { const jt = getJobTimers(); if (jt[oldTask]) { if (!jt[task]) jt[task] = jt[oldTask]; delete jt[oldTask]; saveJobTimers(jt); } }   // ⏱ v446
+      { const ls = getLastDoneScope(); if (ls[oldTask]) { if (!ls[task]) ls[task] = ls[oldTask]; delete ls[oldTask]; saveLastDoneScope(ls); } }   // 🗓 v555
       { const jv = getJobVideos(); if (jv[oldTask]) { if (!jv[task]) jv[task] = jv[oldTask]; delete jv[oldTask]; saveJobVideos(jv); } }
       // 🗓 Horizon keyed by job name
       const jhz = getJobHorizons();
@@ -28642,7 +28712,7 @@ function _rsRender() {
     // when that task was last done, like it does on the Organise sheet". Only on rows still
     // to do: a ticked row already says when, with its ✓ time.
     const _ld = r.isDone ? null : _lastMap[r.t];
-    const _lastBit = r.isDone ? '' : _lastDoneHtml(_ld);
+    const _lastBit = r.isDone ? '' : _lastDoneHtml(_ld, ctx.job);
     return `${_ins(_i)}<div class="rs-row rsn-row" data-rs-key="${_attr(key)}"${r.isNow ? ' data-rs-now="1"' : ''}${r.isDone ? ' data-rs-done="1"' : ''}${_canQuick ? ' data-rs-quick="1"' : ''}${_parkAttr} ontouchstart="_rsDragStart(event)" ontouchmove="_rsDragMove2(event)" ontouchend="_rsDragEnd2(event)">
     <div class="rsn-card${_cardCls}${r.pausedMs != null ? ' paused' : ''}"${tap}>
       ${_nowLine}${_pausedLine}
@@ -30004,7 +30074,7 @@ function _renderClOrganiseBody() {
     // ago" is the fact that makes the decision. "~5m avg · 46×" says how long and how
     // often; it never said WHEN.
     const _ld = _oLast[s];
-    const _lastBit = _lastDoneHtml(_ld);
+    const _lastBit = _lastDoneHtml(_ld, task);
     return `<div class="cl-row rsn-card rsn-oc${isFlagged ? '' : ' off'}" data-cl-item="${_attr(s)}" data-cl-task="${taskAttr}" data-cl-flagged="${isFlagged ? '1' : ''}" ontouchstart="clSwipeStart(event)" ontouchmove="clSwipeMove(event)" ontouchend="clSwipeEnd(event)" onclick="_clOrgTapFlag(decodeURIComponent('${_lapEnc(s)}'))">
       <div class="rsn-head">${_rsIcon(isFlagged && s === _oNowT ? 'going' : 'go')}<span class="rsn-title">${_escHtml(s)}</span><span class="rsn-pencil" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()" onclick="event.stopPropagation();_clOrgEditTask(decodeURIComponent('${_lapEnc(s)}'))" title="edit this task">${_rsIcon('pencil')}</span></div>
       ${_cmtHtml}
