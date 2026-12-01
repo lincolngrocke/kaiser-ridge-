@@ -573,6 +573,14 @@
     -webkit-appearance: none;
   }
   .form-select { cursor: pointer; }
+  /* v557: Edit Job's add row and job actions */
+  .dir-addrow { display: flex; margin-top: 10px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); }
+  .dir-addrow span { flex: 1; text-align: center; padding: 12px 6px; color: var(--blue); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .dir-addrow span + span { border-left: 1px solid var(--border); }
+  .dir-job-actions { margin: 26px 20px 8px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); }
+  .dir-act { padding: 14px 16px; font-size: 16px; font-weight: 600; color: var(--blue); text-align: center; cursor: pointer; }
+  .dir-act.red { color: var(--red); }
+  #dir-delete-wrap { border-top: 1px solid var(--border); }
   .form-select option { text-align: left; }
   .form-chevron { font-size: 12px; color: var(--subtext); }
 
@@ -3466,10 +3474,14 @@
           </span>
         </div>
         <div id="dir-subtask-list"></div>
-        <button onclick="openSubtaskPicker()" style="margin-top:8px;background:none;border:1px dashed var(--border);border-radius:8px;width:100%;padding:10px;color:var(--blue);font-size:14px;cursor:pointer;">+ Add Task</button>
-        <button onclick="openPasteList()" style="margin-top:8px;background:none;border:1px dashed var(--border);border-radius:8px;width:100%;padding:10px;color:var(--blue);font-size:14px;cursor:pointer;">📋 Paste a list</button>
+        <!-- v557 (Lincoln, 2 Dec 2026: the buttons "look a bit tacked on"): the two ways to add
+             tasks share one split row under the list, the job's own actions sit together at the
+             bottom, and Copy Batches lives in ▣ Batches with the rest of the batch tools. -->
+        <div class="dir-addrow">
+          <span onclick="openSubtaskPicker()">＋ Add task</span>
+          <span onclick="openPasteList()">📋 Paste a list</span>
+        </div>
         <button id="dir-restore-subtasks-btn" onclick="restoreDefaultSubtasks()" style="display:none;margin-top:8px;background:none;border:1px dashed var(--blue);border-radius:8px;width:100%;padding:10px;color:var(--blue);font-size:14px;cursor:pointer;">↺ Restore Default Tasks</button>
-        <button onclick="openCopyBatches()" style="margin-top:8px;background:none;border:1px dashed var(--blue);border-radius:8px;width:100%;padding:10px;color:var(--blue);font-size:14px;cursor:pointer;">⧉ Copy Batches to Other Jobs…</button>
         <!-- "⧉ Copy Tasks to Other Jobs…" (openCopyChecklist) RETIRED v439: it replaced each
              chosen job's whole task list. Hidden, not deleted. -->
         <button onclick="openCopyChecklist()" style="display:none;">⧉ Copy Tasks to Other Jobs…</button>
@@ -3503,13 +3515,15 @@
         <div id="dir-links-list" style="margin-top:6px;"></div>
       </div>
 
-      <div style="padding:16px 20px 0;" id="dir-duplicate-wrap">
-        <button onclick="shareJobStart()" data-feature="share-code" style="width:100%;padding:14px;margin-bottom:10px;background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Share this job</button>
-        <button onclick="duplicateDirTask()" style="width:100%;padding:14px;background:none;border:1px solid var(--blue);border-radius:12px;color:var(--blue);font-size:16px;font-weight:600;cursor:pointer;">⎘ Duplicate Job</button>
+      <!-- v557: the job's own actions, together as one card at the very bottom. -->
+      <div id="dir-job-actions" class="dir-job-actions">
+      <div id="dir-duplicate-wrap">
+        <button onclick="shareJobStart()" data-feature="share-code" style="width:100%;padding:14px;margin:0 0 10px;background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Share this job</button>
+        <div class="dir-act" onclick="duplicateDirTask()">⎘ Duplicate job</div>
       </div>
-
-      <div style="padding:16px 20px 0;" id="dir-delete-wrap">
-        <button onclick="deleteDirTask()" style="width:100%;padding:14px;background:none;border:1px solid var(--red);border-radius:12px;color:var(--red);font-size:16px;font-weight:600;cursor:pointer;">Delete Job</button>
+      <div id="dir-delete-wrap">
+        <div class="dir-act red" onclick="deleteDirTask()">Delete job</div>
+      </div>
       </div>
     </div>
   </div>
@@ -3975,7 +3989,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.556';
+const APP_VERSION = '2026-06-21.557';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -16886,6 +16900,7 @@ function openDirAddTask() {
   _dirTaskFitSoon(addNameField);
   document.getElementById('dir-delete-wrap').style.display = 'none';
   document.getElementById('dir-duplicate-wrap').style.display = 'none';
+  document.getElementById('dir-job-actions').style.display = 'none';
   populateDirGroupDropdown('');
   renderDirEquipmentList([]);
   renderDirSubtaskList([]);
@@ -16944,6 +16959,7 @@ function openDirEditTask(encodedKey) {
   _dirTaskFitSoon(editNameField);
   document.getElementById('dir-delete-wrap').style.display = 'block';
   document.getElementById('dir-duplicate-wrap').style.display = 'block';
+  document.getElementById('dir-job-actions').style.display = '';
   populateDirGroupDropdown(realGrp);
   const equip = matches.map(r => r.equipment).filter(Boolean);
   renderDirEquipmentList(equip);
@@ -17011,6 +17027,7 @@ function duplicateDirTask() {
   document.getElementById('dir-modal-title').textContent = 'Duplicate Job';
   document.getElementById('dir-delete-wrap').style.display = 'none';
   document.getElementById('dir-duplicate-wrap').style.display = 'none';
+  document.getElementById('dir-job-actions').style.display = 'none';
 
   setLocationDisplay(entry && entry.location ? entry.location : '');
   setClientDisplay(entry && entry.client ? entry.client : '');
@@ -18645,7 +18662,10 @@ function renderBatchManager() {
   // here is still unbatched, which is exactly when it can help.
   const copyLink = (!ro && (!rec.order.length || loose.length))
     ? `<div onclick="openCopyBatchesFrom()" style="color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;padding:12px 0 2px;">⧉ Copy batches from another job…</div>` : '';
-  listEl.innerHTML = (cards || '<div style="padding:14px 0;color:var(--subtext);font-size:14px;">No batches yet — name one above (e.g. Animals, Power checks, Planning) and add tasks to it.</div>') + looseHtml + copyLink;
+  // v557: moved here from the bottom of Edit Job, beside the other batch tools.
+  const copyToLink = (!ro && rec.order.some(bn => tasks.some(t => rec.items[t] === bn)))
+    ? `<div onclick="openCopyBatches()" style="color:var(--blue);font-size:13px;font-weight:600;cursor:pointer;padding:12px 0 2px;">⧉ Copy batches to other jobs…</div>` : '';
+  listEl.innerHTML = (cards || '<div style="padding:14px 0;color:var(--subtext);font-size:14px;">No batches yet — name one above (e.g. Animals, Power checks, Planning) and add tasks to it.</div>') + looseHtml + copyLink + copyToLink;
 }
 function addBatch() {
   if (isWorker()) return;
