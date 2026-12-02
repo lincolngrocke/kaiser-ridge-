@@ -958,7 +958,8 @@
   #modal-run-sheet.rs-run .modal-handle, #modal-run-sheet.rs-run .rs-plan-head, #modal-cl-organise .modal-handle, #modal-cl-organise .rs-plan-head { display: none !important; }
   #modal-run-sheet.rs-run #run-sheet-body, #modal-cl-organise #cl-organise-body { padding: 0 16px !important; min-height: 0; }
   .rs-run-foot { display: none; }
-  #modal-run-sheet.rs-run .rs-run-foot, #modal-cl-organise .rs-run-foot { display: flex; justify-content: center; gap: 8px; flex-shrink: 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rsn-line); }
+  /* Bottom bar: 18px clear of the home indicator's strip, not 8px (Lincoln, 2 Dec 2026: the pills sat too close to the bottom of the phone). */
+  #modal-run-sheet.rs-run .rs-run-foot, #modal-cl-organise .rs-run-foot { display: flex; justify-content: center; gap: 8px; flex-shrink: 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rsn-line); }
   #rs-foot-acts { display: flex; flex: 1; gap: 8px; min-width: 0; }
   #rs-foot-acts:empty { display: none; }
   .rsn-fbtn { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
@@ -3989,7 +3990,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.558';
+const APP_VERSION = '2026-06-21.559';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
