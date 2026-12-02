@@ -1470,6 +1470,15 @@
   body:not(.dark) .rsn-fbtn.out { background: var(--navy); color: #fff; }   /* Clock Out: brand navy */
   body.dark .rsn-fbtn.in { background: var(--mint); color: var(--navy); }    /* Clock in: mint, navy label (12.5:1) */
   body.dark .rsn-park-drop { background: var(--blue-fill); }
+  /* Light mode, version B (Lincoln, 2 Dec 2026): text colours unchanged; the brand mint only as a FILL.
+     Mint is 1.2:1 on the grey track, so the filled part of the bar gets a thin navy edge to stand out.
+     The mint-to-blue sweep, the over-time orange and the task marks are otherwise as they were. */
+  body:not(.dark) .rsn-line:not(.over) .rsn-line-track span, body:not(.dark) .rsn-bar:not(.over) span { background-image: linear-gradient(90deg, var(--mint), var(--rsn-blue)); }
+  body:not(.dark) .rsn-line-track span { box-shadow: inset 0 0 0 1px var(--navy); }   /* full-size bar only: the 3px slim bar stays edge-free */
+  body:not(.dark) .rsn-st.ticked .rsn-cb, body:not(.dark) .pstep-check.done { background: var(--mint); border-color: var(--mint); color: var(--navy); }
+  body:not(.dark) .rsn-marks i.done { background: var(--mint); }
+  body:not(.dark) .rsn-fbtn.in, body:not(.dark) .btn-clock-in { background: var(--mint); color: var(--navy); }
+  body:not(.dark) button[onclick="plannerClockIn()"] { background: var(--mint) !important; color: var(--navy) !important; }   /* written inline */
 </style>
 </head>
 <body>
@@ -4002,7 +4011,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.560';
+const APP_VERSION = '2026-06-21.561';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
