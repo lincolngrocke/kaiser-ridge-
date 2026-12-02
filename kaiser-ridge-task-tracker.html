@@ -4016,7 +4016,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.562';
+const APP_VERSION = '2026-06-21.563';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -29927,7 +29927,7 @@ function openChecklistOrganise(e) {
   if (!clockState || !clockState.task) return;
   _clOrganiseTask = clockState.task;
   _clOrganisePlanId = null;
-  _clOrgCollapsed = {};
+  _clOrgCollapsed = {}; _orgHold = null;
   document.getElementById('cl-organise-title').textContent = clockState.task;
   _renderClOrganiseBody();
   openModal('modal-cl-organise');
@@ -29956,9 +29956,9 @@ function _orgDockSync(force) {
   const want = !!(clockState && clockState.running && clockState.task && ov.classList.contains('active') && !m.classList.contains('open') && featureHidden('clock-list'));
   const was = m.classList.contains('docked');
   document.body.classList.toggle('org-home', want);
-  if (!want) { if (was) { m.classList.remove('docked'); _clOrganiseTask = null; } return; }
+  if (!want) { if (was) { m.classList.remove('docked'); _clOrganiseTask = null; _orgHold = null; } return; }
   if (!was || _clOrganiseTask !== clockState.task) {
-    _clOrganiseTask = clockState.task; _clOrganisePlanId = null;
+    _clOrganiseTask = clockState.task; _clOrganisePlanId = null; _orgHold = null;
     if (_orgDockJob !== clockState.task) {
       // A batch opens if it has flagged work, so a big job starts as a handful of headings.
       _orgDockJob = clockState.task; _clOrgCollapsed = {};
@@ -30027,13 +30027,33 @@ function _clOrgRenameBatch(name) {
   _refreshChecklistSurfaces(job);
   showToast('▣ Renamed to ' + nn);
 }
+// ⭐ A TAPPED TASK STAYS WHERE IT IS (v563, Lincoln 3 Dec 2026): "every time you tap the
+// task, the sheet jumps … it needs to be held in the same position, otherwise you lose your
+// place." Tapping used to float the task to the top of its batch straight away, so every card
+// between shifted down one and the one you were reading slid off. Now the first tap HOLDS the
+// list in the order you are looking at: tapped tasks turn green (or grey) in place, and the
+// screen is kept still under your finger even when a card grows (the 🔁 laps counter).
+// The hold lets go when the sheet closes, the docked sheet leaves the Clock tab, or the
+// order itself changes (a drag, a batch move, a task added): then flagged tasks gather at the
+// top of their batch as before. The run sheet always reads the gathered order
+// (_orgVisibleOrder), so only this sheet's look waits, never the order the work is done in.
+let _orgHold = null, _orgLastOrdered = [], _orgLastSig = '';
+function _orgHoldKey() { return (_clOrganiseTask || '') + '|' + (_clTargetPlanId() || '') + '|' + (_orgDocked() ? 'docked' : 'open'); }
 function _clOrgTapFlag(item) {
   if (Date.now() < _clSwipeBlockClickUntil) return;   // a swipe or a drag just finished — not a tap
-  if (_clOrganiseTask) toggleChecklistFlag(_clOrganiseTask, item);
+  if (!_clOrganiseTask) return;
+  const body = document.getElementById('cl-organise-body');
+  const rowOf = () => body ? [...body.querySelectorAll('.cl-row[data-cl-item]')].find(r => r.dataset.clItem === item) : null;
+  const r0 = rowOf(), y0 = r0 ? r0.getBoundingClientRect().top : null;
+  if (!_orgHold || _orgHold.key !== _orgHoldKey()) _orgHold = { key: _orgHoldKey(), sig: _orgLastSig, order: _orgLastOrdered.slice() };
+  toggleChecklistFlag(_clOrganiseTask, item);   // re-renders the sheet straight away
+  const r1 = rowOf();
+  if (body && r1 && y0 != null) { const dy = r1.getBoundingClientRect().top - y0; if (Math.abs(dy) >= 1) body.scrollTop += dy; }
 }
 function closeClOrganise() {
   const pid = _clOrganisePlanId;
   _orgHelpOpen = false;
+  _orgHold = null;   // flagged tasks gather at the top of their batch next time
   closeModal('modal-cl-organise');
   try { _orgDockSync(); } catch (e) {}
   const det = document.getElementById('modal-planner-detail');
@@ -30046,7 +30066,7 @@ function openChecklistOrganiseForPlan(planId) {
   if (!plan) return;
   _clOrganiseTask = plan.task;
   _clOrganisePlanId = planId;
-  _clOrgCollapsed = {};
+  _clOrgCollapsed = {}; _orgHold = null;
   const m = getPlannerChecklist();
   // v502: with job-flag hidden, a new block starts empty too, so flags left over from the
   // job screen's old swipe right can't come back this way.
@@ -30075,6 +30095,15 @@ function _renderClOrganiseBody() {
   // with it (he never used it); _clSortByLastDone stays, unreached. The 🗓 "yesterday" on
   // each row stays: deciding what to flag, when it was last done still matters.
   let ordered = _orderedChecklistItems(task, all, flags, orderArg);
+  // ⭐ Held while you tap (v563, see _clOrgTapFlag). Anything that changes the order itself
+  // (a drag, a batch move, a task added or renamed) changes this signature and lets go.
+  const _hSig = JSON.stringify([orderArg || null, _batchRec(task) || null, SUBTASKS[task] || []]);
+  if (_orgHold && (_orgHold.key !== _orgHoldKey() || _orgHold.sig !== _hSig)) _orgHold = null;
+  if (_orgHold) {
+    const ix = new Map(_orgHold.order.map((s, i) => [s, i]));
+    ordered = ordered.slice().sort((a, b) => (ix.has(a) ? ix.get(a) : 1e9) - (ix.has(b) ? ix.get(b) : 1e9));
+  }
+  _orgLastOrdered = ordered; _orgLastSig = _hSig;
   const _docked = _orgDocked();
   // This run's ticks. A finished task leaves the list and waits under the ✓ count.
   const _live = !_clOrganisePlanId && !!(clockState && clockState.running && clockState.task === task);
@@ -30124,7 +30153,7 @@ function _renderClOrganiseBody() {
   }
   const _bRec = _batchRec(task);
   const _hasBatches = !!(_bRec && _bRec.order.length);
-  const _orgHint = `Tap a task to add it to ${_live ? 'today' : 'the run sheet'} (green ▶) or take it off (grey)${_hasBatches ? ': it stays in its batch, floated to the top' : ''}. The filled ▶ is the task being timed now. Hold &amp; drag any task to set the order it’s done in, and swipe one left to 🙈 hide it.${_hasBatches ? ' Tap a batch heading to open or close it, hold &amp; drag a heading to reorder batches, and drag a task under a heading to move it there.' : ''}${_heroHint}`
+  const _orgHint = `Tap a task to add it to ${_live ? 'today' : 'the run sheet'} (green ▶) or take it off (grey). It stays where it is while you pick${_hasBatches ? ', and joins the top of its batch next time you open this' : ''}. The filled ▶ is the task being timed now. Hold &amp; drag any task to set the order it’s done in, and swipe one left to 🙈 hide it.${_hasBatches ? ' Tap a batch heading to open or close it, hold &amp; drag a heading to reorder batches, and drag a task under a heading to move it there.' : ''}${_heroHint}`
     // ⭐ ON DEMAND, NOT AUTOMATIC. The running clock re-sorts its unflagged tail by
     // last-completed on every render, and that is right there because the clock is
     // a browse-and-pick surface. HERE, dragging is the whole point of the screen —
