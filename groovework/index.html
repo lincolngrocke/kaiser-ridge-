@@ -455,6 +455,15 @@
   .ts-tgt.on { color: var(--green); }
   .ts-tgt.over { color: #e8850c; }
   .ts-tk { font-style: normal; font-weight: 600; }
+  /* v565: the timesheet's task list as rows: time | task (grey details under it) | minutes. */
+  .ts-tasks { margin-top: 2px; }
+  .ts-tl { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.35; }
+  .ts-tl:first-child { border-top: none; padding-top: 4px; }
+  .ts-tl-t { font-size: 12px; color: var(--subtext); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ts-tl-n { color: var(--text); overflow-wrap: anywhere; }
+  .ts-tl-m, .ts-tl-s { font-size: 11.5px; color: var(--subtext); margin-top: 2px; }
+  .ts-tl-s { opacity: 0.85; }
+  .ts-tl-d { font-weight: 600; color: var(--text); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
   .ts-tk.on { color: var(--green); }
   .ts-tk.over { color: #e8850c; }
   .ts-day-sess { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--subtext); }
@@ -4029,7 +4038,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.564';
+const APP_VERSION = '2026-06-21.565';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -10076,21 +10085,35 @@ function _tsPriorAvgMap() {
   _tsEstCache = { rev: _entriesRev, map };
   return map;
 }
-// One folded task line → HTML with "· est Xm · Ym faster/slower" inside the minutes
-// bracket. `hl` is the search highlighter, applied to the line's own text only.
+// One folded task line → one ROW on the detailed timesheet (v565, Lincoln 3 Dec 2026: "laid
+// out a little bit more organised, a bit easier to read"). The saved line stays exactly as it
+// was ("[10:04 am] (1m) Lap 1 · Task — 2/3 steps: a; b"), the Sheet and the PDF still read it;
+// only the screen lays it out: the time in its own column, the task name in plain text, the
+// minutes lined up on the right, and underneath in small grey the lap, the estimate it was up
+// against with how far out (green faster, orange slower), and the steps.
+// `hl` is the search highlighter, applied to the line's own words only.
 function _tsTaskLineHtml(e, line, hl) {
-  const m = /^(\s*\[[^\]]*\]\s*\()(\d+h \d+m|\d+m)(\).*)$/.exec(line);
   const plain = s => hl(_escHtml(s));
-  if (!m) return plain(line);
-  const rest = m[3].slice(1).replace(/^\s*Lap \d+ · /, '').replace(/ — \d+\/\d+ steps[\s\S]*$/, '');
-  const snap = _tsPriorAvgMap().get(e) || {};
-  const est = snap[_normTaskKey(rest)];
-  if (est == null) return plain(line);
-  const hm = /^(\d+)h (\d+)m$/.exec(m[2]);
-  const act = hm ? (+hm[1] * 60 + +hm[2]) : parseInt(m[2], 10);
-  const diff = act - Math.round(est);
-  const tag = diff === 0 ? '' : ` · <span class="ts-tk ${diff < 0 ? 'on' : 'over'}">${fmtMin(Math.abs(diff))} ${diff < 0 ? 'faster' : 'slower'}</span>`;
-  return plain(m[1] + m[2]) + ` · est ${fmtMin(est)}` + tag + plain(m[3]);
+  const m = /^\s*\[([^\]]*)\]\s*\((\d+h \d+m|\d+m)\)\s*(?:Lap (\d+) · )?(.*)$/.exec(line);
+  if (!m) return `<div class="ts-tl"><span class="ts-tl-t"></span><div class="ts-tl-n">${plain(line.trim())}</div><span></span></div>`;
+  let name = m[4], steps = null;
+  const sm = / — (\d+)\/(\d+) steps(?:: ([\s\S]*))?$/.exec(name);
+  if (sm) { name = name.slice(0, sm.index); steps = { n: sm[1], of: sm[2], list: sm[3] ? sm[3].split('; ').filter(Boolean) : [] }; }
+  const time = m[1].replace(/\s+([ap]m)$/i, '$1').toLowerCase();
+  const bits = [];
+  if (m[3]) bits.push(_txIcon('repeat') + 'Lap ' + m[3]);
+  const est = (_tsPriorAvgMap().get(e) || {})[_normTaskKey(name)];
+  if (est != null) {
+    const hm = /^(\d+)h (\d+)m$/.exec(m[2]);
+    const act = hm ? (+hm[1] * 60 + +hm[2]) : parseInt(m[2], 10);
+    const diff = act - Math.round(est);
+    bits.push(`est ${fmtMin(est)}` + (diff === 0 ? '' : ` · <span class="ts-tk ${diff < 0 ? 'on' : 'over'}">${fmtMin(Math.abs(diff))} ${diff < 0 ? 'faster' : 'slower'}</span>`));
+  }
+  if (steps) bits.push(_txIcon('list') + `${steps.n} of ${steps.of} step${steps.of === '1' ? '' : 's'}`);
+  return `<div class="ts-tl"><span class="ts-tl-t">${_escHtml(time)}</span><div class="ts-tl-main"><div class="ts-tl-n">${plain(name)}</div>`
+    + (bits.length ? `<div class="ts-tl-m">${bits.join(' · ')}</div>` : '')
+    + (steps && steps.list.length ? `<div class="ts-tl-s">${steps.list.map(plain).join(' · ')}</div>` : '')
+    + `</div><span class="ts-tl-d">${_escHtml(m[2])}</span></div>`;
 }
 // The timesheets the screen is showing right now: who, group, the old chips, the
 // date window and the search box. ONE copy, shared by the list and the PDF, so
@@ -10284,7 +10307,7 @@ function renderTimesheets() {
         const { notes, todos, tasks } = _tsNotesSplit(e.notes);
         const head = txt => `<div style="font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--subtext);opacity:0.7;margin:8px 0 0;">${txt}</div>`;
         const sec = (arr, label) => arr.length ? head(label) + `<div class="ts-entry-note" style="margin-top:2px;">${hl(_escHtml(arr.join('\n')))}</div>` : '';
-        const tsec = tasks.length ? head('Tasks') + `<div class="ts-entry-note" style="margin-top:2px;">${tasks.map(l => _tsTaskLineHtml(e, l, hl)).join('\n')}</div>` : '';
+        const tsec = tasks.length ? head('Tasks') + `<div class="ts-tasks">${tasks.map(l => _tsTaskLineHtml(e, l, hl)).join('')}</div>` : '';
         const h = sec(notes, 'Notes') + sec(todos, 'To-dos') + tsec;
         return h || `<div class="ts-entry-note">${hl(_escHtml(e.notes))}</div>`;
       })() : ''}
