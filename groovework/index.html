@@ -3255,6 +3255,11 @@
       <div style="font-size:13px;font-weight:600;color:var(--subtext);margin-bottom:6px;">⏱ Timer · this job only</div>
       <div id="run-add-timer"></div>
     </div>
+    <!-- 1× ↻ The task's type (v562): the same switch as the Jobs screen's task sheet. -->
+    <div id="run-add-type-wrap" style="display:none;margin-top:14px;">
+      <div style="font-size:13px;font-weight:600;color:var(--subtext);margin-bottom:6px;">↻ Type · this job only</div>
+      <div id="run-add-type"></div>
+    </div>
     <button id="run-add-delete" onclick="deleteRunItem()" style="display:none;width:100%;margin-top:18px;background:none;border:1px solid var(--red);color:var(--red);border-radius:10px;padding:11px;font-size:15px;cursor:pointer;">Delete</button>
   </div>
 </div>
@@ -4011,7 +4016,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.561';
+const APP_VERSION = '2026-06-21.562';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -7696,6 +7701,7 @@ function openRunAdd(kind, jobOverride, from) {
   const isTask = _runAddKind === 'tasks';
   { const _vw = document.getElementById('run-add-video-wrap'); if (_vw) _vw.style.display = 'none'; }   // a video is added by editing the task
   { const tw = document.getElementById('run-add-timer-wrap'); if (tw) tw.style.display = 'none'; }    // …and so is a timer
+  { const yw = document.getElementById('run-add-type-wrap'); if (yw) yw.style.display = 'none'; }     // …and its type (v562)
   document.getElementById('run-add-title').textContent = isTask ? 'Add task' : 'Add to-do';
   const sb = document.getElementById('run-add-save'); if (sb) sb.textContent = 'Add';
   document.getElementById('run-add-hint').innerHTML = isTask
@@ -7756,6 +7762,8 @@ function openRunEdit(kind, ref, jobOverride, from) {
     _runEditTimer = _runEditTimerWas = timerFor(_job, ref);   // ⏱ v446
     { const tw = document.getElementById('run-add-timer-wrap'); if (tw) tw.style.display = 'block'; }
     _renderRunTimer();
+    { const yw = document.getElementById('run-add-type-wrap'); if (yw) yw.style.display = 'block'; }   // 1× ↻ v562
+    _renderRunType();
     if (stb) {   // steps live on the task globally — editing here saves to the jobs page too
       const _nSt = stepsFor(_job, ref).length;
       stb.textContent = _nSt ? ('≣ Steps (' + _nSt + ')') : '≣ Add steps';
@@ -7765,6 +7773,7 @@ function openRunEdit(kind, ref, jobOverride, from) {
     if (stb) stb.style.display = 'none';
     const _vw = document.getElementById('run-add-video-wrap'); if (_vw) _vw.style.display = 'none';
     { const tw = document.getElementById('run-add-timer-wrap'); if (tw) tw.style.display = 'none'; }
+    { const yw = document.getElementById('run-add-type-wrap'); if (yw) yw.style.display = 'none'; }
     const p = ((getTaskNotes()[clockState.task]) || []).find(x => x.id === ref);
     if (!p) return;
     _runEditRef = { kind: 'notes', task: clockState.task, pinId: ref, oldText: p.text, inboxId: p.inboxId };
@@ -7803,7 +7812,7 @@ function openItemComment() {
   const sb = document.getElementById('run-add-save'); if (sb) sb.textContent = 'Save';
   const label = ref.kind === 'tasks' ? ref.oldText : String(ref.oldText || '').split('\n')[0];
   document.getElementById('run-add-hint').innerHTML = 'Attached to “<b>' + _escHtml(label) + '</b>” with a timestamp' + (ref.kind === 'tasks' ? ' — folds into the timesheet at clock-out.' : '.');
-  ['run-add-steps', 'run-add-remind', 'run-add-delete', 'run-add-comment', 'run-add-photo-label'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+  ['run-add-steps', 'run-add-remind', 'run-add-delete', 'run-add-comment', 'run-add-photo-label', 'run-add-type-wrap'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
   _capturePhotos = []; _captureRemovedIds = [];
   const pv = document.getElementById('run-add-photo-preview'); if (pv) pv.innerHTML = '';
   const inp = document.getElementById('run-add-input');
@@ -19173,7 +19182,9 @@ function renderTaskActionsSheet() {
     // guide keeps its Guide row, so nothing written there is stranded.
     ((hasGuide || !featureHidden('task-guide')) ? row('guide', (_ag && _ag.url) ? '▶️' : '📋', hasGuide ? 'Guide' : 'Add guide', hasGuide ? ((_ag && _ag.url) ? 'Video ✓' : '✓') : '') : '') +
     (hasOrigin ? row('origin', 'ℹ️', 'History (from Inbox)', '') : '') +
-    row('type', isRep ? '↻' : '1×', 'Type', isRep ? 'Repeatable — tap to make once-per-run' : 'Once per run — tap to make repeatable') +
+    row('type', isRep ? '↻' : '1×', 'Type', _taskTypeLocked(jn, s)
+      ? (isRep ? 'Repeatable' : 'Once per run') + ' · change after clock-out'
+      : (isRep ? 'Repeatable — tap to make once-per-run' : 'Once per run — tap to make repeatable')) +
     (featureHidden('reminders') ? '' : row('remind', '🔔', 'Reminder', remOn ? 'On' : 'Off')) +
     (featureHidden('job-flag') ? '' : row('flag', `<span class="rsi rsi-go${flagged ? '' : ' off'}" style="vertical-align:-1px;"></span>`, flagged ? 'Take off the run sheet' : 'Add to the run sheet', '')) +
     (_dirCanHide(i) ? row('hide', '🙈', 'Hide from the list', 'Swipe left') : '') +
@@ -19615,6 +19626,27 @@ function _renderRunTimer() {
         <span onclick="_runTimerSet(0)" style="margin-left:12px;color:#8b93a7;font-size:14px;font-weight:600;cursor:pointer;">Remove</span></span>`;
 }
 function _runTimerSet(m) { _runEditTimer = m <= 0 ? 0 : Math.max(5, Math.min(180, m)); _renderRunTimer(); }
+// 1× ↻ The edit sheet's Type control (v562). Unlike the rest of the sheet it applies at
+// once, the same as the Jobs screen's task sheet, through the same toggleTaskTypeFor. It
+// keys on the SAVED task text, like Steps: a rename typed above carries the type across
+// on Save through _renameChecklistItem.
+function _renderRunType() {
+  const el = document.getElementById('run-add-type'); const ref = _runEditRef;
+  if (!el || !ref || ref.kind !== 'tasks') return;
+  const job = ref.task, task = ref.oldText;
+  const rep = isRepeatTask(job, task), locked = _taskTypeLocked(job, task);
+  const pill = (on, label) => `<span onclick="${on ? '' : '_runTypeToggle()'}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;padding:9px 10px;border-radius:10px;font-size:15px;font-weight:${on ? 700 : 600};cursor:${on ? 'default' : 'pointer'};border:1px solid ${on ? 'var(--blue)' : 'var(--border)'};color:${on ? 'var(--blue)' : 'var(--subtext)'};background:${on ? 'color-mix(in srgb, var(--blue) 9%, transparent)' : 'transparent'};${locked && !on ? 'opacity:0.5;' : ''}">${label}</span>`;
+  const note = locked ? 'Already ticked in this run. You can change it after you clock out.'
+    : (rep ? 'Tick it as many times as you do it. Each lap is timed.' : 'Tick it once and it\'s done for the run.');
+  el.innerHTML = `<div style="display:flex;gap:8px;">${pill(!rep, '1× Once per run')}${pill(rep, '↻ Repeatable')}</div>
+    <div style="font-size:12px;color:var(--subtext);margin-top:5px;">${note}</div>`;
+}
+function _runTypeToggle() {
+  const ref = _runEditRef; if (!ref || ref.kind !== 'tasks') return;
+  if (!toggleTaskTypeFor(ref.task, ref.oldText)) return;
+  _renderRunType();
+  if (_runAddFrom === 'runsheet') { try { _rsRenderKeepScroll(); } catch (e) {} }
+}
 // Play any YouTube video in the app's own full-page player, so watching never leaves
 // the screen you were on: Done brings you straight back.
 function playYouTubeInApp(id, title) {
@@ -20756,16 +20788,41 @@ function clearTaskRemind() {
 }
 // Toggle a task between Once (1×) and Repeatable (↻). Forward-looking template
 // property — changing it never rewrites past completions.
+// ⭐ ONE SWITCH, TWO PLACES (v562): the Jobs screen's task sheet (cycleTaskType) and the
+// Run Sheet's Edit task sheet (_runTypeToggle) both call toggleTaskTypeFor, so the rule
+// below holds in both.
+// ⭐ LOCKED WHILE TICKED IN THE RUNNING JOB (Lincoln, 2 Dec 2026: "block it"). A once-off
+// tick has no lap number and a lap tick has one, and every reader (run sheet, done count,
+// ring, holding bay) looks for the kind that matches the CURRENT type. Flip it after a tick
+// and the work already done reads as still to do: 3 laps turn into an unticked once-off
+// that gets parked in the holding bay at clock-out. The ticks themselves were never at
+// risk (timesheet and learned times keep them), so the fix is to refuse the flip until
+// clock-out, never to rewrite the ticks. Banked laps from an earlier session of the same
+// run count as ticked, because the run sheet shows them as done laps.
+function _taskTypeLocked(job, task) {
+  if (!job || !task || !clockState || !clockState.running || clockState.task !== job) return false;
+  if ((clockState.checklistDone || []).some(d => d && d.item === task)) return true;
+  if (Array.isArray(clockState.checklistCarried) && clockState.checklistCarried.indexOf(task) >= 0) return true;
+  return isRepeatTask(job, task) && taskRepCount(job, task) > 0;
+}
+// Returns the new type, or null if nothing changed.
+function toggleTaskTypeFor(job, task) {
+  if (!job || !task) return null;
+  if (_taskTypeLocked(job, task)) { showToast('Ticked in this run. Change it after you clock out.'); return null; }
+  const types = getTaskTypes(); const k = _taskTypeKey(job, task);
+  const next = taskTypeOf(job, task) === 'once' ? 'repeat' : 'once';
+  if (next === 'once') delete types[k]; else types[k] = 'repeat';
+  if (!saveTaskTypes(types)) return null;
+  try { _refreshChecklistSurfaces(job); } catch (e) {}   // the running clock, ring and Organise re-count at once
+  showToast(next === 'repeat' ? '↻ Repeatable — tick it as many times as you do it' : '1× Once');
+  return next;
+}
 function cycleTaskType(i) {
   const job = _dirJobName();
   if (!job) { showToast('Save the job first, then set task types'); return; }
   const s = _subtaskItems[i]; if (!s) return;
-  const types = getTaskTypes(); const k = _taskTypeKey(job, s);
-  const next = taskTypeOf(job, s) === 'once' ? 'repeat' : 'once';
-  if (next === 'once') delete types[k]; else types[k] = 'repeat';
-  if (!saveTaskTypes(types)) return;
+  if (!toggleTaskTypeFor(job, s)) return;
   renderDirSubtaskList();
-  showToast(next === 'repeat' ? '↻ Repeatable — tick it as many times as you do it' : '1× Once');
 }
 
 // ── Move tasks to another job ──────────────────────────────────────────────
