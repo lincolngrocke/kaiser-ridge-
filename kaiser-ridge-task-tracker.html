@@ -34,8 +34,13 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
   :root {
-    --blue: #007AFF;
-    --green: #34C759;
+    /* Brand colours (2 Dec 2026, from the logo): blue #2564EB, mint #84EEAC, navy #041737.
+       --blue / --green colour TEXT and icons; --blue-fill / --green-fill are for anything filled
+       that carries a white label. In dark mode the text colours lighten (a lighter brand blue, the
+       brand mint) and the fills stay put. Mint is 1.4:1 on white, so it is never text in light mode. */
+    --blue: #2564eb; --blue-fill: #2564eb;
+    --green: #15793b; --green-fill: #15793b;
+    --navy: #041737; --mint: #84eeac;
     --red: #FF3B30;
     --bg: #F2F2F7;
     --card: #FFFFFF;
@@ -46,6 +51,7 @@
   }
 
   body.dark {
+    --blue: #7ca2f3; --green: #84eeac;
     --bg: #000000;
     --card: #1C1C1E;
     --text: #FFFFFF;
@@ -146,7 +152,7 @@
     cursor: pointer;
   }
   .chart-period-btn.active {
-    background: var(--blue);
+    background: var(--blue-fill);
     border-color: var(--blue);
     color: #fff;
   }
@@ -165,7 +171,7 @@
     white-space: nowrap;
   }
   .dir-chip.active {
-    background: var(--blue);
+    background: var(--blue-fill);
     border-color: var(--blue);
     color: #fff;
   }
@@ -182,7 +188,7 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .dir-seg.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .dir-seg.active { background: var(--blue-fill); border-color: var(--blue); color: #fff; }
   /* Use our own ✕ on the directory search, not the (sometimes hidden) native one */
   #dir-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 
@@ -197,7 +203,7 @@
   }
   .project-card-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
   .project-progress-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
-  .project-progress-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width .3s; }
+  .project-progress-fill { height: 100%; background: var(--green-fill); border-radius: 3px; transition: width .3s; }
   .project-card-meta { font-size: 12px; color: var(--subtext); margin-top: 8px; display: flex; gap: 12px; }
   .project-empty { text-align: center; color: var(--subtext); font-size: 14px; padding: 40px 20px; }
 
@@ -208,7 +214,7 @@
     border: 2px solid var(--border); background: transparent; cursor: pointer;
     display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff;
   }
-  .pstep-check.done { background: var(--green); border-color: var(--green); }
+  .pstep-check.done { background: var(--green-fill); border-color: var(--green); }
   .pstep-input {
     flex: 1; border: none; outline: none; background: transparent;
     color: var(--text); font-size: 15px; padding: 4px 0;
@@ -227,11 +233,11 @@
      light versions darkened enough to read on a pale background. */
   .clock-running-overlay, #modal-run-done {
     --run-sheet: #0b0f17;
-    --run-bg: radial-gradient(120% 75% at 50% 0%, #17233a 0%, #0a0e17 55%, #05070c 100%);
+    --run-bg: radial-gradient(120% 75% at 50% 0%, #0b2856 0%, #041737 55%, #020b1b 100%);
     --run-text: #fff; --run-text2: #dfe3ec; --run-sub: #8b93a7; --run-faint: #6d7488;
     --run-fill1: rgba(255,255,255,0.06); --run-fill2: rgba(255,255,255,0.08);
     --run-fill3: rgba(255,255,255,0.13); --run-fill4: rgba(255,255,255,0.22);
-    --run-blue: #5ac8fa; --run-green: #30d158; --run-yellow: #ffd60a;
+    --run-blue: #7ca2f3; --run-green: #84eeac; --run-yellow: #ffd60a;
     --run-pill: rgba(255,255,255,0.10); --run-line: rgba(255,255,255,0.14); --run-ring: rgba(255,255,255,0.28);
   }
   body:not(.dark) .clock-running-overlay, body:not(.dark) #modal-run-done {
@@ -240,7 +246,7 @@
     --run-text: #1c1c1e; --run-text2: #2c2c2e; --run-sub: #6e6e73; --run-faint: #8e8e93;
     --run-fill1: rgba(0,0,0,0.04); --run-fill2: rgba(0,0,0,0.06);
     --run-fill3: #ffffff; --run-fill4: rgba(0,0,0,0.18);
-    --run-blue: #007aff; --run-green: #248a3d; --run-yellow: #9a6b00;
+    --run-blue: #2564eb; --run-green: #15793b; --run-yellow: #9a6b00;
     /* v414, Lincoln 23 Oct 2026: Start Break's edge and every task's tick circle were
        hand-written white, so on the light page they vanished. Outline colours live
        here now, one per theme, like everything else on this screen. */
@@ -301,7 +307,7 @@
   .run-grab { display: none; justify-content: center; align-items: center; padding: 8px 0 4px; cursor: grab; }
   .run-grab.on { display: flex; }
   .run-grab-pill { width: 40px; height: 5px; border-radius: 3px; background: var(--run-fill4); }
-  .clock-running-overlay.list-expanded .run-grab-pill { background: rgba(90,200,250,0.6); }
+  .clock-running-overlay.list-expanded .run-grab-pill { background: rgba(124,162,243,0.6); }
   .running-big-timer {
     font-size: 36px; font-weight: 300; letter-spacing: -1px;
     color: var(--run-text); font-variant-numeric: tabular-nums; line-height: 1.1;
@@ -342,7 +348,7 @@
     height: 56px;
     border-radius: 28px;
     border: none;
-    background: var(--green);
+    background: var(--green-fill);
     color: white;
     font-size: 18px;
     font-weight: 600;
@@ -387,7 +393,7 @@
   .active-task-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .active-task-tag {
     display: inline-block;
-    background: var(--blue);
+    background: var(--blue-fill);
     color: white;
     border-radius: 8px;
     font-size: 12px;
@@ -446,10 +452,10 @@
   /* 🎯 v495: ahead of / behind target, beside the hours. Green ahead, orange over. */
   .ts-tgt { font-size: 12px; font-weight: 600; }
   .ts-day-job .ts-tgt { margin-right: 10px; }
-  .ts-tgt.on { color: #30a14e; }
+  .ts-tgt.on { color: var(--green); }
   .ts-tgt.over { color: #e8850c; }
   .ts-tk { font-style: normal; font-weight: 600; }
-  .ts-tk.on { color: #30a14e; }
+  .ts-tk.on { color: var(--green); }
   .ts-tk.over { color: #e8850c; }
   .ts-day-sess { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--subtext); }
   .ts-day-sess .rsi { width: 13px; height: 13px; vertical-align: -2px; }
@@ -487,7 +493,7 @@
     color: var(--text);
   }
   .filter-chip.active {
-    background: var(--blue);
+    background: var(--blue-fill);
     border-color: var(--blue);
     color: white;
   }
@@ -599,7 +605,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .equip-chip.on {
-    background: var(--blue);
+    background: var(--blue-fill);
     border-color: var(--blue);
     color: #fff;
     font-weight: 600;
@@ -717,7 +723,7 @@
     height: 50px;
     border-radius: 14px;
     border: none;
-    background: var(--blue);
+    background: var(--blue-fill);
     color: white;
     font-size: 16px;
     font-weight: 600;
@@ -748,7 +754,7 @@
   .gwo-back { font-size: 15px; font-weight: 600; color: var(--blue); cursor: pointer; white-space: nowrap; }
   .gwo-back.off { visibility: hidden; }
   .gwo-prog { flex: 1; height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
-  .gwo-prog span { display: block; height: 100%; background: var(--blue); border-radius: 3px; transition: width 0.3s; }
+  .gwo-prog span { display: block; height: 100%; background: var(--blue-fill); border-radius: 3px; transition: width 0.3s; }
   .gwo-main { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
   .gwo-foot { flex-shrink: 0; padding-top: 10px; }
   .gwo-hero { font-size: 48px; line-height: 1; margin: 18px 0 18px; color: var(--blue); }
@@ -757,13 +763,13 @@
   .gwo-sub { font-size: 16px; line-height: 1.55; color: var(--subtext); margin-bottom: 18px; }
   .gwo-note { font-size: 15px; line-height: 1.55; color: var(--text); margin-top: 18px; }
   .gwo-small { font-size: 13px; line-height: 1.5; color: var(--subtext); margin-top: 10px; }
-  .gwo-btn { display: block; width: 100%; height: 54px; border: none; border-radius: 14px; background: var(--blue); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .gwo-btn { display: block; width: 100%; height: 54px; border: none; border-radius: 14px; background: var(--blue-fill); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 8px; }
   .gwo-btn:disabled { opacity: 0.35; }
   .gwo-btn.gwo-apple { background: #000; }
   .gwo-btn.gwo-google { background: var(--card); color: var(--text); border: 1px solid var(--border); }
   .gwo-link { text-align: center; font-size: 15px; color: var(--subtext); padding: 14px 0 2px; cursor: pointer; }
   .gwo-opt { padding: 15px 16px; margin-bottom: 10px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--card); font-size: 16px; line-height: 1.35; color: var(--text); cursor: pointer; }
-  .gwo-opt.on { border-color: var(--blue); background: rgba(10,132,255,0.10); font-weight: 600; }
+  .gwo-opt.on { border-color: var(--blue); background: rgba(37,100,235,0.10); font-weight: 600; }
   .gwo-time { display: block; width: 100%; box-sizing: border-box; font-size: 26px; font-weight: 700; text-align: center; padding: 16px; margin-top: 8px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--card); color: var(--text); }
   .gwo-time { -webkit-appearance: none; appearance: none; min-height: 66px; }
   .gwo-time::-webkit-date-and-time-value { text-align: center; }
@@ -785,7 +791,7 @@
   .gwo-chips.gwo-tchips { margin: 0 0 14px; }
   .gwo-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .gwo-chip { padding: 8px 13px; border-radius: 18px; border: 1px solid var(--border); background: var(--card); font-size: 14px; color: var(--blue); font-weight: 600; cursor: pointer; }
-  .gwo-chip.on { border-color: var(--blue); background: rgba(10,132,255,0.10); }
+  .gwo-chip.on { border-color: var(--blue); background: rgba(37,100,235,0.10); }
   .gwo-chip-more { color: var(--subtext); border-style: dashed; }
   .gwo-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; background: var(--bg); border-radius: 12px; }
   .gwo-row.lift { position: relative; z-index: 2; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
@@ -801,7 +807,7 @@
   .gwo-add { font-size: 15px; font-weight: 600; color: var(--blue); padding: 6px 0 4px 30px; cursor: pointer; }
   .gwo-total { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 12px; }
   .gwo-hold { position: relative; height: 58px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--blue); overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-  .gwo-hold-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--blue); }
+  .gwo-hold-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--blue-fill); }
   .gwo-hold-t { position: relative; font-size: 17px; font-weight: 700; color: var(--text); }
   .gwo-hold.done .gwo-hold-t { color: #fff; }
   .gwo-plan { display: flex; align-items: center; gap: 12px; }
@@ -859,7 +865,7 @@
   #undo-toast-msg { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #undo-toast-sub { font-size: 12px; color: var(--subtext); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.dark .undo-toast { background: #2c2c2e; border-color: #48484a; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
-  body.dark .undo-toast button { background: rgba(91,155,255,0.18); color: #5b9bff; }
+  body.dark .undo-toast button { background: rgba(124,162,243,0.10); color: #7ca2f3; }
   body.undo-on #back-to-top { display: none !important; }
   .undo-toast.show { opacity: 1; pointer-events: auto; }
   /* ⚡ One-time quick-tick tip (v545): sits just above the run sheet's footer buttons */
@@ -875,9 +881,9 @@
   }
   .qt-tip.show { opacity: 1; pointer-events: auto; }
   .qt-tip-txt { flex: 1; min-width: 0; }
-  .qt-tip button { flex-shrink: 0; border: none; border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; background: rgba(52,120,246,0.12); color: #3478f6; cursor: pointer; }
+  .qt-tip button { flex-shrink: 0; border: none; border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; background: rgba(37,100,235,0.08); color: #2564eb; cursor: pointer; }
   body.dark .qt-tip { background: #2c2c2e; border-color: #48484a; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }
-  body.dark .qt-tip button { background: rgba(91,155,255,0.18); color: #5b9bff; }
+  body.dark .qt-tip button { background: rgba(124,162,243,0.10); color: #7ca2f3; }
   /* "Caught it" thought-bubble pop when you capture a note */
   @keyframes caughtPop {
     0%   { transform: translate(-50%,-50%) scale(0.3); opacity: 0; }
@@ -914,7 +920,7 @@
   .done-fly {
     position: fixed; left: 50%; top: 56%; transform: translate(-50%, 0);
     z-index: 820; pointer-events: none; display: flex; align-items: center; gap: 10px;
-    background: #30d158; color: #05070c; font-size: 16px; font-weight: 800; line-height: 1;
+    background: var(--mint); color: var(--navy); font-size: 16px; font-weight: 800; line-height: 1;
     padding: 12px 14px 12px 18px; border-radius: 24px; white-space: nowrap;
     box-shadow: 0 10px 30px rgba(0,0,0,0.4), 0 0 0 4px rgba(48,209,88,0.18);
     animation: doneFly 3s cubic-bezier(.22,.61,.36,1) forwards;
@@ -940,8 +946,8 @@
      unreadable outdoors; this is 5:1). */
   #modal-run-sheet.rs-run, #modal-cl-organise {
     --rsn-bg: #f6f6f3; --rsn-card: #ffffff; --rsn-line: #e8eae5; --rsn-text: #202724; --rsn-sub: #777e79;
-    --rsn-blue: #3478f6; --rsn-blue-bg: #eef4ff; --rsn-blue-line: #d7e6ff; --rsn-steps: #e6effe;
-    --rsn-check: #bfc4bf; --rsn-orange-bg: #fff2e6; --rsn-orange: #f26b00; --rsn-red: #d92d20; --rsn-green: #1a7f37;
+    --rsn-blue: #2564eb; --rsn-blue-bg: #edf2fd; --rsn-blue-line: #d3e0fb; --rsn-steps: #e9f0fd;
+    --rsn-check: #bfc4bf; --rsn-orange-bg: #fff2e6; --rsn-orange: #f26b00; --rsn-red: #d92d20; --rsn-green: #15793b;
     /* v510: task cards sit lifted off the page (Lincoln, 18 Nov 2026), the on-task card most */
     --rsn-lift: 0 1px 2px rgba(0,0,0,0.06), 0 4px 8px rgba(0,0,0,0.08), 0 12px 24px rgba(0,0,0,0.10);
     --rsn-lift-now: 0 2px 4px rgba(0,0,0,0.08), 0 8px 16px rgba(0,0,0,0.12), 0 18px 36px rgba(0,0,0,0.16);
@@ -951,8 +957,8 @@
     --rsn-lift: 0 1px 2px rgba(0,0,0,0.45), 0 4px 8px rgba(0,0,0,0.35), 0 12px 24px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.06);
     --rsn-lift-now: 0 2px 4px rgba(0,0,0,0.5), 0 8px 16px rgba(0,0,0,0.45), 0 18px 36px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
     --rsn-bg: #1c1c1e; --rsn-card: #2c2c2e; --rsn-line: #3a3a3c; --rsn-text: #f2f2f7; --rsn-sub: #a1a1a6;
-    --rsn-blue: #5b9bff; --rsn-blue-bg: rgba(52,120,246,0.18); --rsn-blue-line: rgba(91,155,255,0.35); --rsn-steps: rgba(52,120,246,0.13);
-    --rsn-check: #636366; --rsn-orange-bg: rgba(255,159,10,0.16); --rsn-orange: #ff9f0a; --rsn-red: #ff6257; --rsn-green: #4cd964;
+    --rsn-blue: #7ca2f3; --rsn-blue-bg: rgba(37,100,235,0.18); --rsn-blue-line: rgba(124,162,243,0.38); --rsn-steps: rgba(37,100,235,0.15);
+    --rsn-check: #636366; --rsn-orange-bg: rgba(255,159,10,0.16); --rsn-orange: #ff9f0a; --rsn-red: #ff6257; --rsn-green: #84eeac;
   }
   #modal-run-sheet.rs-run .modal-sheet, #modal-cl-organise .modal-sheet { height: 100vh !important; height: 100dvh !important; max-height: none !important; border-radius: 0; padding: env(safe-area-inset-top) 0 0 !important; background: var(--rsn-bg); color: var(--rsn-text); }
   #modal-run-sheet.rs-run .modal-handle, #modal-run-sheet.rs-run .rs-plan-head, #modal-cl-organise .modal-handle, #modal-cl-organise .rs-plan-head { display: none !important; }
@@ -1178,8 +1184,8 @@
   .rsn-when.next { color: var(--rsn-green); }
   .rsn-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 24px; color: var(--rsn-sub); }
   /* Edit Job rows wear the run sheet's time pill and last-done words (v500). */
-  #dir-subtask-list { --rsn-sub: #777e79; --rsn-blue: #3478f6; --rsn-blue-bg: #eef4ff; --rsn-blue-line: #d7e6ff; }
-  body.dark #dir-subtask-list { --rsn-sub: #a1a1a6; --rsn-blue: #5b9bff; --rsn-blue-bg: rgba(52,120,246,0.18); --rsn-blue-line: rgba(91,155,255,0.35); }
+  #dir-subtask-list { --rsn-sub: #777e79; --rsn-blue: #2564eb; --rsn-blue-bg: #edf2fd; --rsn-blue-line: #d3e0fb; }
+  body.dark #dir-subtask-list { --rsn-sub: #a1a1a6; --rsn-blue: #7ca2f3; --rsn-blue-bg: rgba(37,100,235,0.18); --rsn-blue-line: rgba(124,162,243,0.38); }
   #dir-subtask-list .dir-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--subtext); padding: 2px 0 5px 2px; }
   #dir-subtask-list .rs-tp { height: 24px; box-sizing: border-box; padding: 0 9px !important; border-radius: 12px !important; background: var(--rsn-blue-bg); border-color: var(--rsn-blue-line) !important; color: var(--rsn-blue) !important; font-weight: 600; white-space: nowrap; }
   #dir-subtask-list .rs-est { color: var(--rsn-sub) !important; }
@@ -1207,9 +1213,9 @@
   /* 🪜 v547 picked steps */
   .rsn-steps.plan .rsn-st.pick { cursor: pointer; padding: 6px 0; }
   .rsn-st.pick .rsn-st-go { flex-shrink: 0; margin-top: 2px; }
-  .rsn-st-avg { font-size: 12px; font-weight: 700; color: var(--rsn-green, #1a7f37); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
+  .rsn-st-avg { font-size: 12px; font-weight: 700; color: var(--rsn-green, #15793b); white-space: nowrap; flex-shrink: 0; padding-top: 2px; }
   .rsn-st.unpicked { opacity: 0.45; }
-  .rsn-last-job { color: var(--rsn-blue, #2f6fd6); cursor: pointer; }   /* 🗓 v555 */
+  .rsn-last-job { color: var(--rsn-blue, #2564eb); cursor: pointer; }   /* 🗓 v555 */
   .rsn-pk-clear { float: right; color: var(--rsn-blue); font-weight: 700; cursor: pointer; padding-left: 10px; }
   .rsn-pk-hint { float: right; font-weight: 500; color: var(--rsn-sub); padding-left: 10px; }
   .rsn-st-t { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; color: var(--rsn-text); }
@@ -1229,8 +1235,8 @@
   /* ▶ v479: the play mark replaces the red flag. Grey outline = not added (Organise), green
      outline = on the run sheet, filled green = being timed now. Red is kept for real alerts. The
      fallbacks are for the screens outside the run sheet's palette. */
-  .rsi-go, .rsi-going { color: var(--rsn-green, #1a7f37); }
-  body.dark .rsi-go, body.dark .rsi-going { color: var(--rsn-green, #4cd964); }
+  .rsi-go, .rsi-going { color: var(--rsn-green, #15793b); }
+  body.dark .rsi-go, body.dark .rsi-going { color: var(--rsn-green, #84eeac); }
   .rsi-go.off { color: var(--rsn-check, #bfc4bf); }
   body.dark .rsi-go.off { color: var(--rsn-check, #636366); }
   .rsi-inl { vertical-align: -1px; margin-right: 5px; }
@@ -1260,7 +1266,7 @@
     .run-done-chip.bump { animation: none; }
   }
   .undo-toast button {
-    background: rgba(0,122,255,0.1); border: none; color: var(--blue); font-size: 14px; font-weight: 600;
+    background: rgba(37,100,235,0.08); border: none; color: var(--blue); font-size: 14px; font-weight: 600;
     cursor: pointer; padding: 8px 12px; flex-shrink: 0; border-radius: 10px;
   }
 
@@ -1275,7 +1281,7 @@
   /* Weekly hours bar */
   .hours-bar-wrap { padding: 8px 0 4px; }
   .hours-bar-track { height: 4px; background: var(--border); border-radius: 2px; margin: 0 20px; overflow: hidden; }
-  .hours-bar-fill { height: 100%; background: var(--blue); border-radius: 2px; transition: width 0.3s; }
+  .hours-bar-fill { height: 100%; background: var(--blue-fill); border-radius: 2px; transition: width 0.3s; }
 
   .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
 
@@ -1311,7 +1317,7 @@
     font-weight: 600;
     text-align: center;
     color: #fff;
-    background: var(--blue);
+    background: var(--blue-fill);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
@@ -1368,7 +1374,7 @@
   .tbk .rsi { width: 20px; height: 20px; }
   body.dark .tbk { background: rgba(255,159,10,0.16); color: #ff9f0a; border-color: rgba(255,159,10,0.45); }
   /* ⏱ One-tap Clock in on a planned block (v537). */
-  .pl-qci { position: absolute; top: 4px; right: 6px; z-index: 2; background: #1a7f37; color: #fff; font-size: 12px; font-weight: 700;
+  .pl-qci { position: absolute; top: 4px; right: 6px; z-index: 2; background: #15793b; color: #fff; font-size: 12px; font-weight: 700;
     line-height: 1; padding: 6px 10px; border-radius: 8px; cursor: pointer; touch-action: manipulation; }
   .pl-qci:active { opacity: 0.75; }
   .planner-block.has-qci .planner-block-title { padding-right: 70px; }
@@ -1397,7 +1403,7 @@
     left: 4px;
     z-index: 11;
     transform: translateY(-50%);
-    background: var(--blue);
+    background: var(--blue-fill);
     color: #fff;
     font-size: 12px;
     font-weight: 700;
@@ -1413,7 +1419,7 @@
   .pw-dayhead { position: sticky; top: 0; z-index: 5; background: var(--bg); text-align: center; padding: 6px 2px 4px; border-left: 1px solid var(--border); cursor: pointer; }
   .pw-dayhead .pw-dow { font-size: 10px; color: var(--subtext); text-transform: uppercase; letter-spacing: 0.4px; }
   .pw-dayhead .pw-dom { font-size: 16px; font-weight: 700; color: var(--text); line-height: 1.15; }
-  .pw-dayhead.pw-today .pw-dom { color: #fff; background: var(--blue); border-radius: 50%; width: 24px; height: 24px; line-height: 24px; margin: 1px auto 0; }
+  .pw-dayhead.pw-today .pw-dom { color: #fff; background: var(--blue-fill); border-radius: 50%; width: 24px; height: 24px; line-height: 24px; margin: 1px auto 0; }
   .pw-hourcol { position: sticky; left: 0; z-index: 4; background: var(--bg); }
   .pw-hourlabel { position: absolute; right: 4px; font-size: 10px; color: var(--subtext); transform: translateY(-5px); }
   .pw-daycol { position: relative; border-left: 1px solid var(--border); background-image: repeating-linear-gradient(to bottom, rgba(128,128,128,0.14) 0, rgba(128,128,128,0.14) 1px, transparent 1px, transparent var(--pw-hour, 32px)); }
@@ -1421,9 +1427,9 @@
   .pw-block.pw-done { opacity: 0.72; }
   /* ⤵ Where a dragged row will land (v475): a line in the gap, or the outline of the space it leaves. */
   .drop-mark { position: fixed; z-index: 100001; pointer-events: none; display: none; box-sizing: border-box; }
-  .drop-mark.line { background: #3478f6; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.9); }
-  .drop-mark.line::before { content: ''; position: absolute; left: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: #3478f6; box-shadow: 0 0 0 1px rgba(255,255,255,0.9); }
-  .drop-mark.slot { border: 2px dashed #3478f6; background: rgba(52,120,246,0.08); border-radius: 14px; }
+  .drop-mark.line { background: #2564eb; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,0.9); }
+  .drop-mark.line::before { content: ''; position: absolute; left: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: #2564eb; box-shadow: 0 0 0 1px rgba(255,255,255,0.9); }
+  .drop-mark.slot { border: 2px dashed #2564eb; background: rgba(37,100,235,0.08); border-radius: 14px; }
   /* 🎨 Soft job tones (v472, Lincoln 2 Nov 2026, from the run sheet's palette): each job keeps
      its own colour as a light tint, a coloured edge and dark text, in place of a solid block
      with white text. Same job → same colour as before (the hash in _plannerToneIdx).
@@ -1440,16 +1446,16 @@
      the job's own colour under a 2px dashed edge, so it reads in every tone, light and dark. */
   .pt-ghost { border-color: var(--pt-edge) !important; color: var(--pt-edge) !important; border-width: 2px !important;
     background: color-mix(in srgb, var(--pt-edge) 22%, transparent) !important; }
-  .pt-0 { --pt-edge: #3478f6; --pt-bg: #eef4ff; --pt-line: #d7e6ff; }
-  .pt-1 { --pt-edge: #1a7f37; --pt-bg: #e8f5ec; --pt-line: #b9dfc4; }
+  .pt-0 { --pt-edge: #2564eb; --pt-bg: #edf2fd; --pt-line: #d3e0fb; }
+  .pt-1 { --pt-edge: #15793b; --pt-bg: #e6f3eb; --pt-line: #b8dcc6; }
   .pt-2 { --pt-edge: #f26b00; --pt-bg: #fff2e6; --pt-line: #f7d2b0; }
   .pt-3 { --pt-edge: #8e44c9; --pt-bg: #f4ecfb; --pt-line: #dcc7ee; }
   .pt-4 { --pt-edge: #d92d20; --pt-bg: #fdecea; --pt-line: #f5c6c0; }
   .pt-5 { --pt-edge: #0e7c99; --pt-bg: #e6f5f9; --pt-line: #b8e1ec; }
   .pt-6 { --pt-edge: #a87700; --pt-bg: #fff8db; --pt-line: #f1df9a; }
   .pt-7 { --pt-edge: #d4521f; --pt-bg: #fdeee7; --pt-line: #f4c9b6; }
-  body.dark .pt-0 { --pt-edge: #5b9bff; --pt-bg: #202d45; --pt-line: #243c6a; }
-  body.dark .pt-1 { --pt-edge: #4cd964; --pt-bg: #203b29; --pt-line: #245833; }
+  body.dark .pt-0 { --pt-edge: #7ca2f3; --pt-bg: #1d2a47; --pt-line: #263f78; }
+  body.dark .pt-1 { --pt-edge: #84eeac; --pt-bg: #203b29; --pt-line: #245833; }
   body.dark .pt-2 { --pt-edge: #ff9f0a; --pt-bg: #453219; --pt-line: #6b4614; }
   body.dark .pt-3 { --pt-edge: #c58af0; --pt-bg: #362641; --pt-line: #4f2f61; }
   body.dark .pt-4 { --pt-edge: #ff6257; --pt-bg: #451f28; --pt-line: #6b2231; }
@@ -1458,6 +1464,12 @@
   body.dark .pt-7 { --pt-edge: #ff8a5c; --pt-bg: #452a22; --pt-line: #6b3826; }
   .pw-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--red); z-index: 3; pointer-events: none; }
   .pw-rotate-hint { text-align: center; font-size: 12px; color: var(--subtext); padding: 7px 16px 2px; }
+
+  /* Brand colours, 2 Dec 2026. The "groovework" wordmark keeps its old blue until its own step. */
+  .rsn-brand { color: #3478f6 !important; } body.dark .rsn-brand { color: #5b9bff !important; }
+  body:not(.dark) .rsn-fbtn.out { background: var(--navy); color: #fff; }   /* Clock Out: brand navy */
+  body.dark .rsn-fbtn.in { background: var(--mint); color: var(--navy); }    /* Clock in: mint, navy label (12.5:1) */
+  body.dark .rsn-park-drop { background: var(--blue-fill); }
 </style>
 </head>
 <body>
@@ -1520,11 +1532,11 @@
   </div>
 
   <div class="update-banner" id="update-banner" onclick="forceAppUpdate()" style="display:none;">🔄 New version available — tap to update</div>
-  <div class="update-banner" id="library-banner" onclick="pullLibrary()" style="display:none;background:var(--green);">📋 New job library available — tap to update</div>
-  <div class="update-banner" id="restore-clock-banner" onclick="restoreDiscardedClock()" style="display:none;background:var(--green);"></div>
-  <div class="update-banner" id="undo-clockout-banner" onclick="undoClockOut()" style="display:none;background:var(--blue);"></div>
+  <div class="update-banner" id="library-banner" onclick="pullLibrary()" style="display:none;background:var(--green-fill);">📋 New job library available — tap to update</div>
+  <div class="update-banner" id="restore-clock-banner" onclick="restoreDiscardedClock()" style="display:none;background:var(--green-fill);"></div>
+  <div class="update-banner" id="undo-clockout-banner" onclick="undoClockOut()" style="display:none;background:var(--blue-fill);"></div>
   <div class="backup-banner" id="backup-banner-clock" onclick="exportBackup()" style="display:none;"></div>
-  <div class="update-banner" id="assign-banner-clock" onclick="ackAssignmentBanner()" style="display:none;background:var(--green);"></div>
+  <div class="update-banner" id="assign-banner-clock" onclick="ackAssignmentBanner()" style="display:none;background:var(--green-fill);"></div>
 
   <div class="scroll-area">
     <!-- Summary bar -->
@@ -1578,13 +1590,13 @@
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <div class="header-right" id="ts-header-period"></div>
-      <button onclick="openManualEntry()" data-feature="ts-add" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">+ Add</button>
-      <button onclick="openTsPdf()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">📄 PDF</button>
+      <button onclick="openManualEntry()" data-feature="ts-add" style="background:var(--blue-fill);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">+ Add</button>
+      <button onclick="openTsPdf()" style="background:var(--blue-fill);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">📄 PDF</button>
     </div>
   </div>
 
   <div class="scroll-area">
-    <div class="update-banner" id="restore-entry-banner" onclick="restoreDeletedEntry()" style="display:none;background:var(--green);margin:8px 12px 0;"></div>
+    <div class="update-banner" id="restore-entry-banner" onclick="restoreDeletedEntry()" style="display:none;background:var(--green-fill);margin:8px 12px 0;"></div>
     <div class="ts-summary">
       <div id="ts-range-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
         <div id="ts-range-sizes" style="display:inline-flex;"></div>
@@ -1635,10 +1647,10 @@
   <div class="header">
     <div style="display:flex;align-items:center;gap:8px;">
       <div class="header-title" id="dir-header-title">Jobs</div>
-      <div id="dir-freq-badge" style="display:none;background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:0.3px;text-transform:uppercase;"></div>
+      <div id="dir-freq-badge" style="display:none;background:var(--blue-fill);color:#fff;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:0.3px;text-transform:uppercase;"></div>
       <span id="dir-job-count" style="font-size:13px;font-weight:600;color:var(--subtext);"></span>
     </div>
-    <button id="dir-add-btn" onclick="dirAddButtonClick()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">+ Add</button>
+    <button id="dir-add-btn" onclick="dirAddButtonClick()" style="background:var(--blue-fill);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">+ Add</button>
   </div>
   <!-- Tasks / Projects toggle -->
   <div data-feature="projects"><div style="display:flex;gap:6px;padding:8px 12px 0;background:var(--card);">
@@ -1686,7 +1698,7 @@
 <div class="screen" id="screen-equipment">
   <div class="header">
     <div class="header-title">Equipment</div>
-    <button id="equip-manage-btn" onclick="openEquipmentManager()" style="background:var(--blue);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">Manage</button>
+    <button id="equip-manage-btn" onclick="openEquipmentManager()" style="background:var(--blue-fill);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;">Manage</button>
   </div>
   <div style="padding:8px 12px 8px;background:var(--card);border-bottom:1px solid var(--border);">
     <div style="position:relative;">
@@ -1751,7 +1763,7 @@
     <div class="modal-handle"></div>
     <div style="font-size:18px;font-weight:700;margin:4px 0 8px;">Is this the same task?</div>
     <div style="font-size:15px;line-height:1.45;color:var(--subtext);margin-bottom:18px;">It was last done on <b id="lastdone-ask-other" style="color:var(--text);"></b>. Should that count for <b id="lastdone-ask-job" style="color:var(--text);"></b> too?</div>
-    <button onclick="_lastDoneAnswer(true)" style="width:100%;padding:14px;margin-bottom:10px;border:none;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Yes, it's the same task</button>
+    <button onclick="_lastDoneAnswer(true)" style="width:100%;padding:14px;margin-bottom:10px;border:none;border-radius:12px;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Yes, it's the same task</button>
     <button onclick="_lastDoneAnswer(false)" style="width:100%;padding:14px;border:1px solid var(--border);border-radius:12px;background:none;color:var(--text);font-size:16px;font-weight:600;cursor:pointer;">No, a different one</button>
   </div>
 </div>
@@ -1830,7 +1842,7 @@
     <!-- 🔍 v493: top right, clear of the day arrows, so the button row below stays as it was. -->
     <button id="planner-search-btn" onclick="openPlannerSearch()" title="Find a job to copy" aria-label="Find a job" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;background:none;border:none;padding:0;font-size:17px;cursor:pointer;">🔍</button>
     <!-- ▶ v503: one tap back to the run sheet while clocked in, mirroring 🔍 on the right. -->
-    <button id="planner-rs-btn" onclick="_plannerToRunSheet()" title="Back to the run sheet" aria-label="Back to the run sheet" style="display:none;position:absolute;left:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:19px;background:#1a7f37;border:none;padding:0;cursor:pointer;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 14 14" style="margin-left:2px;"><path d="M4.2 2.6C4.2 2.1 4.75 1.8 5.17 2.07L11.4 6.47C11.77 6.73 11.77 7.27 11.4 7.53L5.17 11.93C4.75 12.2 4.2 11.9 4.2 11.4Z" fill="#fff"/></svg></button>
+    <button id="planner-rs-btn" onclick="_plannerToRunSheet()" title="Back to the run sheet" aria-label="Back to the run sheet" style="display:none;position:absolute;left:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:19px;background:#15793b;border:none;padding:0;cursor:pointer;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 14 14" style="margin-left:2px;"><path d="M4.2 2.6C4.2 2.1 4.75 1.8 5.17 2.07L11.4 6.47C11.77 6.73 11.77 7.27 11.4 7.53L5.17 11.93C4.75 12.2 4.2 11.9 4.2 11.4Z" fill="#fff"/></svg></button>
     <button id="planner-prev" onclick="plannerChangeDay(-1)" style="background:none;border:none;color:var(--blue);font-size:22px;padding:4px 8px;cursor:pointer;margin-left:34px;">‹</button>
     <label style="text-align:center;position:relative;cursor:pointer;" title="Tap to pick a date">
       <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
@@ -1844,8 +1856,8 @@
   </div>
   <div style="padding:0 16px 8px;display:flex;gap:8px;align-items:center;">
     <span id="planner-day-actions" style="display:contents;">
-      <button id="planner-add-btn" onclick="openPlannerAddTask()" style="flex:1;background:var(--blue);color:#fff;border:none;border-radius:12px;padding:10px;font-size:15px;font-weight:600;cursor:pointer;">+ Add Job</button>
-      <button id="planner-paste-btn" onclick="pastePlannerBlock()" title="Paste copied task into this day" style="display:none;background:var(--green);color:#fff;border:none;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;">📋 Paste</button>
+      <button id="planner-add-btn" onclick="openPlannerAddTask()" style="flex:1;background:var(--blue-fill);color:#fff;border:none;border-radius:12px;padding:10px;font-size:15px;font-weight:600;cursor:pointer;">+ Add Job</button>
+      <button id="planner-paste-btn" onclick="pastePlannerBlock()" title="Paste copied task into this day" style="display:none;background:var(--green-fill);color:#fff;border:none;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600;cursor:pointer;">📋 Paste</button>
     </span>
     <button onclick="plannerGoToday()" style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;font-size:14px;color:var(--blue);cursor:pointer;text-align:center;">Today</button>
     <button id="planner-mode-btn" onclick="togglePlannerMode()" title="Switch between day and week view" style="flex:1;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;font-size:14px;color:var(--blue);cursor:pointer;white-space:nowrap;text-align:center;">📅 Week</button>
@@ -1857,10 +1869,10 @@
     <div id="pv-chips" style="display:flex;gap:6px;flex:1;overflow-x:auto;-webkit-overflow-scrolling:touch;"></div>
   </div></div>
   <div data-feature="team"><div id="planner-send-row" style="display:none;padding:0 16px 8px;">
-    <button id="planner-send-btn" onclick="sendPlannerToMember()" style="width:100%;background:var(--green);color:#fff;border:none;border-radius:12px;padding:11px;font-size:15px;font-weight:700;cursor:pointer;">📤 Send this day</button>
+    <button id="planner-send-btn" onclick="sendPlannerToMember()" style="width:100%;background:var(--green-fill);color:#fff;border:none;border-radius:12px;padding:11px;font-size:15px;font-weight:700;cursor:pointer;">📤 Send this day</button>
   </div></div>
   <!-- Worker only: banner when the manager has planned tasks for today -->
-  <div class="update-banner" id="assign-banner" onclick="ackAssignmentBanner()" style="display:none;background:var(--green);margin:0 16px 8px;"></div>
+  <div class="update-banner" id="assign-banner" onclick="ackAssignmentBanner()" style="display:none;background:var(--green-fill);margin:0 16px 8px;"></div>
   <!-- All-day events (guest bookings etc.) — banner bars above the timed grid -->
   <div id="planner-allday-strip" style="display:none;padding:0 16px 6px;"></div>
   <!-- ▶ First job after onboarding (v533): one clear next step. See _gwoFirstStartRender. -->
@@ -1935,7 +1947,7 @@
       </div>
       <div data-feature="sync-apply"><div class="settings-row" style="justify-content:space-between;align-items:center;margin-top:6px;">
         <div class="settings-label" style="font-size:14px;">Apply changes from other devices</div>
-        <span id="sync-hydrate-toggle" onclick="toggleSyncHydrate()" style="color:#5ac8fa;font-size:14px;cursor:pointer;">Off</span>
+        <span id="sync-hydrate-toggle" onclick="toggleSyncHydrate()" style="color:var(--blue);font-size:14px;cursor:pointer;">Off</span>
       </div></div>
       <div class="settings-note" id="sync-note" style="margin-top:8px"></div>
     </div>
@@ -1944,7 +1956,7 @@
     <div data-feature="team"><div class="settings-section" id="team-section" style="margin-top:16px;display:none;">
       <div class="settings-row" style="justify-content:space-between;align-items:center;">
         <div class="settings-label" style="font-weight:600;">Team</div>
-        <span id="team-rename-org" onclick="renameOrg()" style="color:#5ac8fa;font-size:14px;cursor:pointer;display:none;">Rename org</span>
+        <span id="team-rename-org" onclick="renameOrg()" style="color:var(--blue);font-size:14px;cursor:pointer;display:none;">Rename org</span>
       </div>
       <div id="team-members" style="padding:2px 0 6px;"></div>
 
@@ -2055,7 +2067,7 @@
     <div class="settings-section" style="margin-top:16px">
       <div class="settings-row"><div class="settings-label">Task order (running clock)</div></div>
       <div style="display:flex;gap:8px;padding:4px 0 2px;">
-        <button id="clorder-manual" onclick="setChecklistOrder('manual')" style="flex:1;border-radius:10px;padding:9px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--blue);background:var(--blue);color:#fff;">Manual</button>
+        <button id="clorder-manual" onclick="setChecklistOrder('manual')" style="flex:1;border-radius:10px;padding:9px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--blue);background:var(--blue-fill);color:#fff;">Manual</button>
         <button id="clorder-lastused" onclick="setChecklistOrder('lastused')" style="flex:1;border-radius:10px;padding:9px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);">Last used</button>
         <button id="clorder-typical" onclick="setChecklistOrder('typical')" style="flex:1;border-radius:10px;padding:9px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);">Typical</button>
       </div>
@@ -2135,7 +2147,7 @@
     <button class="btn-sync" style="background:#FF3B30; margin-top:8px;" onclick="removeOthersEntries()">🧹 Remove Others' Entries</button>
     <div class="settings-note" style="margin-top:6px;">Cleanup: removes any timesheets on this phone that belong to someone else (wrong name). Keeps all of your own. Doesn't touch the sheet.</div>
     </div><!-- /old-tools -->
-    <button class="btn-sync" style="background:#34C759; margin-top:8px;" onclick="forceAppUpdate()">⟳ Force Update App</button>
+    <button class="btn-sync" style="background:var(--green-fill); margin-top:8px;" onclick="forceAppUpdate()">⟳ Force Update App</button>
     <div id="version-status" style="font-size:13px; color:var(--subtext); margin-top:8px; text-align:center; cursor:pointer;" onclick="checkForUpdate(true)">Checking version…</div>
 
       </div>
@@ -2164,7 +2176,7 @@
           is kept here and can be put back.
         </div>
         <div id="whose-hours" style="width:100%;"></div>
-        <div onclick="_renderWhoseHours()" style="font-size:12px;color:#5ac8fa;cursor:pointer;">↻ Refresh</div>
+        <div onclick="_renderWhoseHours()" style="font-size:12px;color:var(--blue);cursor:pointer;">↻ Refresh</div>
       </div>
     </div>
     </div><!-- /old-tools -->
@@ -2186,12 +2198,12 @@
         <div id="backup-reminder" style="font-size:13px; line-height:1.5; padding:8px 10px; border-radius:8px; width:100%; box-sizing:border-box;"></div>
       </div>
     </div>
-    <button class="btn-sync" style="background:var(--blue); margin-top:8px;" onclick="exportBackup()">⬇ Export Backup</button>
+    <button class="btn-sync" style="background:var(--blue-fill); margin-top:8px;" onclick="exportBackup()">⬇ Export Backup</button>
     <!-- 🔧 Recovery for history stranded by a rename (see openRepairHistory). Sits
          with the backup tools because that is where someone goes when they are
          trying to get something back. -->
     <button class="btn-sync" style="background:#5856d6; margin-top:8px;" onclick="openRepairHistory()">🔧 Reconnect Lost Task History</button>
-    <button data-feature="sheet-link" class="btn-sync" style="background:var(--green); margin-top:8px;" onclick="restoreFromDriveBackup()">☁️ Restore from Drive Backup</button>
+    <button data-feature="sheet-link" class="btn-sync" style="background:var(--green-fill); margin-top:8px;" onclick="restoreFromDriveBackup()">☁️ Restore from Drive Backup</button>
     <button class="btn-sync" style="background:var(--subtext); margin-top:8px;" onclick="triggerRestoreBackup()">⟲ Restore from Backup File</button>
     <input type="file" id="restore-file-input" accept="application/json,.json" style="display:none;" onchange="restoreBackupFromFile(event)">
     <!-- 🩺 One tap captures the app's whole state for a bug report. Born 12 Aug 2026:
@@ -2215,7 +2227,7 @@
         <div id="storage-usage" style="font-size:13px; color:var(--subtext); line-height:1.7; width:100%;"></div>
       </div>
     </div>
-    <button class="btn-sync" style="background:var(--blue); margin-top:8px;" onclick="movePhotosToDrive()" id="btn-move-photos">⬆️ Move On-Device Photos to Drive</button>
+    <button class="btn-sync" style="background:var(--blue-fill); margin-top:8px;" onclick="movePhotosToDrive()" id="btn-move-photos">⬆️ Move On-Device Photos to Drive</button>
     </div><!-- /storage -->
 
       </div>
@@ -2256,8 +2268,8 @@
         </div>
       </div>
     </div>
-    <button id="lib-publish-btn" class="btn-sync" style="background:#34C759; margin-top:8px;" onclick="publishLibraryToSheet()">☁️ Publish Job Library to Sheet</button>
-    <button class="btn-sync" style="background:var(--blue); margin-top:8px;" onclick="exportTaskLibrary()">📤 Export Job Library (file)</button>
+    <button id="lib-publish-btn" class="btn-sync" style="background:var(--green-fill); margin-top:8px;" onclick="publishLibraryToSheet()">☁️ Publish Job Library to Sheet</button>
+    <button class="btn-sync" style="background:var(--blue-fill); margin-top:8px;" onclick="exportTaskLibrary()">📤 Export Job Library (file)</button>
     <button class="btn-sync" style="background:var(--subtext); margin-top:8px;" onclick="triggerImportTaskLibrary()">📥 Import Job Library (file)</button>
     <input type="file" id="library-file-input" accept="application/json,.json" style="display:none;" onchange="importTaskLibraryFromFile(event)">
     </div><!-- /lib-share -->
@@ -2454,7 +2466,7 @@
       You clocked out of this job <b style="color:var(--text);" id="resume-run-when"></b> with <b style="color:var(--text);"><span id="resume-run-left"></span> task<span id="resume-run-lefts"></span></b> still to do. Your run sheet order and flags are still here, and the <b style="color:var(--text);"><span id="resume-run-done"></span> task<span id="resume-run-dones"></span></b> you already ticked will show as done.
     </div>
     <div style="padding:0 20px;">
-      <button onclick="resumeRunYes()" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Pick up where I left off</button>
+      <button onclick="resumeRunYes()" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Pick up where I left off</button>
       <button onclick="resumeRunNo()" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;">Start this job fresh</button>
       <div style="font-size:12px;color:var(--subtext);text-align:center;margin-top:10px;">Kept for 24 hours after you clock out.</div>
     </div>
@@ -2469,7 +2481,7 @@
     <div class="modal-handle"></div>
     <div id="day1-body" style="flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 20px;"></div>
     <div style="padding:14px 20px 0;flex-shrink:0;">
-      <button onclick="closeModal('modal-day1')" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Done</button>
+      <button onclick="closeModal('modal-day1')" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Done</button>
     </div>
   </div>
 </div>
@@ -2493,7 +2505,7 @@
       <div id="todo-spread-list"></div>
     </div>
     <div style="padding:0 20px;">
-      <button onclick="todoSpreadOne()" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Just this job</button>
+      <button onclick="todoSpreadOne()" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Just this job</button>
       <button onclick="todoSpreadAll()" id="todo-spread-allbtn" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;">Also complete in the others</button>
       <div style="font-size:12px;color:var(--subtext);text-align:center;margin-top:10px;">Applied at clock-out, so unticking still takes it back.</div>
     </div>
@@ -2516,7 +2528,7 @@
       <div id="steps-scope-list"></div>
     </div>
     <div style="padding:0 20px;">
-      <button onclick="stepsScopeAll()" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Edit for all jobs</button>
+      <button onclick="stepsScopeAll()" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Edit for all jobs</button>
       <button onclick="stepsScopeOnly()" id="steps-scope-onlybtn" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;">Only this job</button>
       <div style="font-size:12px;color:var(--subtext);text-align:center;margin-top:10px;">"Only this job" gives it its own copy. The others keep what they have.</div>
     </div>
@@ -2538,7 +2550,7 @@
         autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
         style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
         onkeydown="if(event.key==='Enter'){event.preventDefault();addStepItem();}">
-      <button onclick="addStepItem()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
+      <button onclick="addStepItem()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
     </div>
   </div>
 </div>
@@ -2546,9 +2558,9 @@
 <!-- ══════════════ RUNNING OVERLAY ══════════════ -->
 <div class="clock-running-overlay" id="running-overlay">
   <div class="update-banner" id="update-banner-running" onclick="forceAppUpdate()" style="display:none;">🔄 New version available — tap to update</div>
-  <div class="update-banner" id="library-banner-running" onclick="pullLibrary()" style="display:none;background:var(--green);">📋 New job library available — tap to update</div>
+  <div class="update-banner" id="library-banner-running" onclick="pullLibrary()" style="display:none;background:var(--green-fill);">📋 New job library available — tap to update</div>
   <div class="backup-banner" id="backup-banner-running" onclick="exportBackup()" style="display:none;"></div>
-  <div class="update-banner" id="assign-banner-running" onclick="ackAssignmentBanner()" style="display:none;background:var(--green);"></div>
+  <div class="update-banner" id="assign-banner-running" onclick="ackAssignmentBanner()" style="display:none;background:var(--green-fill);"></div>
   <div class="run-toolbar">
     <div class="run-done-chip" id="run-done-chip" style="display:none;" onclick="openRunDone()" aria-label="Completed this session"></div>
     <span class="run-week" id="run-week-hours"></span>
@@ -2558,7 +2570,7 @@
       <svg width="208" height="208" viewBox="0 0 208 208">
         <circle class="run-ring-track" cx="104" cy="104" r="92" fill="none" stroke-width="13"/>
         <circle class="run-ring-fg" id="run-ring-fg" cx="104" cy="104" r="92" fill="none" stroke-width="13" stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="578.05"/>
-        <defs><linearGradient id="run-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--run-blue)"/><stop offset="1" stop-color="#30d158"/></linearGradient></defs>
+        <defs><linearGradient id="run-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--run-blue)"/><stop offset="1" stop-color="var(--run-green)"/></linearGradient></defs>
       </svg>
       <div class="run-ring-ctr">
         <div class="running-big-timer" id="run-timer">0:00</div>
@@ -2603,7 +2615,7 @@
          hatch for anyone who would rather poke about first. -->
     <div id="ob-flow" style="display:none;"></div>
     <div id="ob-intro">
-    <button onclick="obStart()" style="display:block;width:100%;text-align:left;background:var(--blue);border:none;border-radius:14px;padding:18px;margin-bottom:18px;cursor:pointer;color:#fff;font-size:17px;font-weight:700;">✨ Set up my first job
+    <button onclick="obStart()" style="display:block;width:100%;text-align:left;background:var(--blue-fill);border:none;border-radius:14px;padding:18px;margin-bottom:18px;cursor:pointer;color:#fff;font-size:17px;font-weight:700;">✨ Set up my first job
       <div style="font-weight:400;font-size:13px;opacity:0.9;margin-top:4px;">Tell me about one job you do and I'll build it with you. Takes a couple of minutes.</div></button>
 
     <div style="font-size:13px;font-weight:600;color:var(--subtext);margin-bottom:10px;">OR START FROM A TEMPLATE</div>
@@ -2683,7 +2695,7 @@
         <button class="tbk" onclick="_brkPickKind('lunch')"><span class="rsi rsi-lunch"></span>Meal break</button>
         <button class="tbk" onclick="_brkPickKind('pause')"><span class="rsi rsi-pause"></span>Pause</button>
       </div>
-      <button id="time-now-btn" onclick="confirmTime('now')" style="width:100%;height:56px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:16px;">Now</button>
+      <button id="time-now-btn" onclick="confirmTime('now')" style="width:100%;height:56px;border-radius:14px;border:none;background:var(--blue-fill);color:#fff;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:16px;">Now</button>
 
       <!-- Native time picker (iOS momentum wheel — matches the Robots / Edit Entry pickers) -->
       <div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card);">
@@ -2692,7 +2704,7 @@
           <input type="time" id="time-earlier-input" style="font-size:20px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);-webkit-appearance:none;">
         </div>
         <div id="time-earlier-btnpad" style="border-top:1px solid var(--border);padding:12px 16px;">
-          <button onclick="confirmTime('earlier')" style="width:100%;height:46px;border-radius:10px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Set Earlier Time</button>
+          <button onclick="confirmTime('earlier')" style="width:100%;height:46px;border-radius:10px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Set Earlier Time</button>
         </div>
       </div>
       <button onclick="closeModal('modal-time')" style="width:100%;height:46px;border-radius:10px;border:none;background:none;color:var(--subtext);font-size:16px;cursor:pointer;margin-top:12px;">Cancel</button>
@@ -2805,7 +2817,7 @@
 
 <!-- Back to top — floats over whichever long list you're scrolling. -->
 <button id="back-to-top" onclick="scrollActiveTop()" aria-label="Back to top"
-  style="display:none;position:fixed;right:14px;bottom:88px;z-index:900;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);background:rgba(28,28,30,0.92);color:#5ac8fa;font-size:20px;font-weight:700;line-height:1;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">↑</button>
+  style="display:none;position:fixed;right:14px;bottom:88px;z-index:900;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);background:rgba(28,28,30,0.92);color:#7ca2f3;font-size:20px;font-weight:700;line-height:1;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,0.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);">↑</button>
 
 <!-- ══════════════ BOTTOM NAV ══════════════ -->
 <nav class="bottom-nav">
@@ -2906,7 +2918,7 @@
     </div>
     <div id="inbox-list" style="flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 8px;"></div>
     <div id="inbox-footer" style="display:none;padding:10px 20px 0;">
-      <button id="inbox-footer-btn" onclick="openInboxAssignMulti()" style="width:100%;background:var(--blue);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;">📂 Add to a job</button>
+      <button id="inbox-footer-btn" onclick="openInboxAssignMulti()" style="width:100%;background:var(--blue-fill);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;">📂 Add to a job</button>
     </div>
   </div>
 </div>
@@ -2931,7 +2943,7 @@
     </div>
     <div id="inbox-assign-list" style="flex:1;overflow-y:auto;padding:0 20px;"></div>
     <div id="inbox-assign-footer" style="display:none;padding:10px 20px 0;">
-      <button id="inbox-assign-next" onclick="chooseInboxAssignType()" style="width:100%;background:var(--blue);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;">Add to selected</button>
+      <button id="inbox-assign-next" onclick="chooseInboxAssignType()" style="width:100%;background:var(--blue-fill);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;">Add to selected</button>
     </div>
   </div>
 </div>
@@ -2997,13 +3009,13 @@
             style="width:74px;box-sizing:border-box;padding:7px 8px;border:1px solid var(--border);border-radius:9px;font-size:16px;text-align:center;background:var(--card);color:var(--text);" />
           <span id="planner-add-avg-note" style="font-size:11.5px;color:var(--subtext);min-width:0;line-height:1.3;"></span>
         </div>
-        <button onclick="plannerAddGo(false)" style="width:100%;height:52px;border-radius:14px;border:none;background:var(--blue);color:#fff;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:10px;">Add to holding bay</button>
+        <button onclick="plannerAddGo(false)" style="width:100%;height:52px;border-radius:14px;border:none;background:var(--blue-fill);color:#fff;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:10px;">Add to holding bay</button>
         <div style="border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card);">
           <div style="padding:8px 16px;text-align:center;">
             <input type="time" id="planner-add-time" style="font-size:20px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);-webkit-appearance:none;" />
           </div>
           <div style="border-top:1px solid var(--border);padding:8px 16px;">
-            <button onclick="plannerAddGo(true)" style="width:100%;height:46px;border-radius:10px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Place at this time</button>
+            <button onclick="plannerAddGo(true)" style="width:100%;height:46px;border-radius:10px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Place at this time</button>
           </div>
         </div>
         <button onclick="closeModal('modal-planner-add')" style="width:100%;height:42px;border-radius:10px;border:none;background:none;color:var(--subtext);font-size:16px;cursor:pointer;margin-top:6px;">Cancel</button>
@@ -3147,8 +3159,8 @@
       <button onclick="deletePlannerBlock()" style="background:none;border:none;color:var(--red);font-size:16px;cursor:pointer;flex-shrink:0;">Delete</button>
     </div>
     <div style="padding:20px;">
-      <button onclick="plannerClockIn()" style="width:100%;background:var(--green);color:#fff;border:none;border-radius:14px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:8px;">▶ Clock In</button>
-      <button id="planner-resume-btn" onclick="plannerResume()" style="display:none;width:100%;background:var(--blue);color:#fff;border:none;border-radius:14px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:8px;">▶ Resume This Task</button>
+      <button onclick="plannerClockIn()" style="width:100%;background:var(--green-fill);color:#fff;border:none;border-radius:14px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:8px;">▶ Clock In</button>
+      <button id="planner-resume-btn" onclick="plannerResume()" style="display:none;width:100%;background:var(--blue-fill);color:#fff;border:none;border-radius:14px;padding:14px;font-size:17px;font-weight:700;cursor:pointer;margin-bottom:8px;">▶ Resume This Task</button>
       <div id="planner-resume-note" style="display:none;font-size:12px;color:var(--subtext);text-align:center;margin:0 0 14px;">Starts a new session — now, or backdated if you picked the job up earlier — and keeps the tasks you already finished ticked off, so you can work through the rest.</div>
       <div id="planner-detail-info" style="font-size:14px;color:var(--subtext);margin-bottom:16px;"></div>
       <div id="planner-detail-edit" style="margin-bottom:18px;">
@@ -3510,7 +3522,7 @@
               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="url" data-lpignore="true" data-1p-ignore
               style="flex:1;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
               onkeydown="if(event.key==='Enter'){event.preventDefault();addJobLink();}">
-            <button onclick="addJobLink()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 16px;cursor:pointer;white-space:nowrap;">Add link</button>
+            <button onclick="addJobLink()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 16px;cursor:pointer;white-space:nowrap;">Add link</button>
           </div>
         </div>
         <div id="dir-links-list" style="margin-top:6px;"></div>
@@ -3519,7 +3531,7 @@
       <!-- v557: the job's own actions, together as one card at the very bottom. -->
       <div id="dir-job-actions" class="dir-job-actions">
       <div id="dir-duplicate-wrap">
-        <button onclick="shareJobStart()" data-feature="share-code" style="width:100%;padding:14px;margin:0 0 10px;background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Share this job</button>
+        <button onclick="shareJobStart()" data-feature="share-code" style="width:100%;padding:14px;margin:0 0 10px;background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Share this job</button>
         <div class="dir-act" onclick="duplicateDirTask()">⎘ Duplicate job</div>
       </div>
       <div id="dir-delete-wrap">
@@ -3691,7 +3703,7 @@
           autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
           style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
           onkeydown="if(event.key==='Enter'){event.preventDefault();addEquipmentNote();}">
-        <button onclick="addEquipmentNote()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
+        <button onclick="addEquipmentNote()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
       </div>
       <div id="equip-detail-notes-list"></div>
 
@@ -3706,7 +3718,7 @@
             autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
             style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
             onkeydown="if(event.key==='Enter'){event.preventDefault();addEquipmentLink();}">
-          <button onclick="addEquipmentLink()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 16px;cursor:pointer;white-space:nowrap;">Add link</button>
+          <button onclick="addEquipmentLink()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 16px;cursor:pointer;white-space:nowrap;">Add link</button>
         </div>
       </div>
       <div id="equip-detail-links-list" style="margin-top:6px;"></div>
@@ -3750,7 +3762,7 @@
         autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
         style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
         onkeydown="if(event.key==='Enter'){event.preventDefault();addBatch();}">
-      <button onclick="addBatch()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
+      <button onclick="addBatch()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
     </div>
     <div id="batch-mgr-list" style="flex:1;overflow-y:auto;padding:0 20px 24px;"></div>
   </div>
@@ -3774,7 +3786,7 @@
     </div>
     <div style="padding:10px 20px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);">
       <div id="paste-list-msg" style="font-size:13px;line-height:1.4;margin-bottom:6px;"></div>
-      <button id="paste-list-go" onclick="pasteListApply()" style="width:100%;padding:14px;border:none;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Back up, then make these changes</button>
+      <button id="paste-list-go" onclick="pasteListApply()" style="width:100%;padding:14px;border:none;border-radius:12px;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;">Back up, then make these changes</button>
     </div>
   </div>
 </div>
@@ -3792,7 +3804,7 @@
         autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
         style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
         onkeydown="if(event.key==='Enter'){event.preventDefault();addTaskToBatchNew();}">
-      <button onclick="addTaskToBatchNew()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
+      <button onclick="addTaskToBatchNew()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
     </div>
     <div id="batch-tasks-list" style="flex:1;overflow-y:auto;padding:0 20px 24px;"></div>
   </div>
@@ -3866,7 +3878,7 @@
         <input id="guide-step-input" type="text" placeholder="Add a step…" onpaste="_guideStepPaste(event)" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
           style="flex:1;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;color:var(--text);background:var(--bg);outline:none;"
           onkeydown="if(event.key==='Enter'){event.preventDefault();addGuideStep();}">
-        <button onclick="addGuideStep()" style="background:var(--blue);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
+        <button onclick="addGuideStep()" style="background:var(--blue-fill);border:none;border-radius:12px;color:#fff;font-size:15px;font-weight:600;padding:0 18px;cursor:pointer;">Add</button>
       </div>
       <div id="guide-url-label-hd" style="font-size:13px;font-weight:600;color:var(--subtext);margin:20px 0 8px;">VIDEO / LINK</div>
       <input id="guide-url" type="url" placeholder="https://youtube.com/…"
@@ -3905,14 +3917,14 @@
       <div id="guide-scope-list"></div>
     </div>
     <div style="padding:0 20px;">
-      <button onclick="guideScopeAll()" id="guide-scope-allbtn" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Edit for all jobs</button>
+      <button onclick="guideScopeAll()" id="guide-scope-allbtn" style="width:100%;height:50px;border-radius:12px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:10px;">Edit for all jobs</button>
       <button onclick="guideScopeOnly()" id="guide-scope-onlybtn" style="width:100%;height:50px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;">Only this job</button>
       <!-- The quiet third way (v296, Lincoln 15 Aug: Heritage+Serene share materials,
            Kaiser differs — "if I had the choice to choose Serene I would have").
            Expands the ALSO USED BY list into tick-boxes. No new storage: ticked jobs
            read the SHARED record; unticked jobs get a deliberately EMPTY fork. -->
-      <div id="guide-scope-pick-link" onclick="guideScopePickMode()" style="text-align:center;color:#5ac8fa;font-size:14px;font-weight:600;padding:12px 0 2px;cursor:pointer;">Pick which jobs…</div>
-      <button onclick="guideScopeSubset()" id="guide-scope-subsetbtn" style="display:none;width:100%;height:50px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px;">Use for ticked jobs</button>
+      <div id="guide-scope-pick-link" onclick="guideScopePickMode()" style="text-align:center;color:var(--blue);font-size:14px;font-weight:600;padding:12px 0 2px;cursor:pointer;">Pick which jobs…</div>
+      <button onclick="guideScopeSubset()" id="guide-scope-subsetbtn" style="display:none;width:100%;height:50px;border-radius:12px;border:none;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:600;cursor:pointer;margin-top:10px;">Use for ticked jobs</button>
       <div style="font-size:12px;color:var(--subtext);text-align:center;margin-top:10px;">"Only this job" gives it its own copy. The others keep what they have.</div>
     </div>
   </div>
@@ -3990,7 +4002,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.559';
+const APP_VERSION = '2026-06-21.560';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -4526,7 +4538,7 @@ function toggleDarkMode(on) {
   _storeSet('kr_dark_mode', on ? '1' : '0');
   const track = document.getElementById('dark-mode-track');
   const thumb = document.getElementById('dark-mode-thumb');
-  if (track) track.style.background = on ? '#007AFF' : '#E5E5EA';
+  if (track) track.style.background = on ? 'var(--blue-fill)' : '#E5E5EA';
   if (thumb) thumb.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
 }
 
@@ -4752,7 +4764,7 @@ function obRender() {
   host.style.display = _ob ? '' : 'none';
   if (!_ob) { host.innerHTML = ''; return; }
   const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const btn = (label, fn, primary) => `<button onclick="${fn}" style="width:100%;padding:15px;border-radius:14px;border:none;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px;background:${primary ? 'var(--blue)' : 'var(--card)'};color:${primary ? '#fff' : 'var(--text)'};">${label}</button>`;
+  const btn = (label, fn, primary) => `<button onclick="${fn}" style="width:100%;padding:15px;border-radius:14px;border:none;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px;background:${primary ? 'var(--blue-fill)' : 'var(--card)'};color:${primary ? '#fff' : 'var(--text)'};">${label}</button>`;
   const back = `<div onclick="obCancel()" style="text-align:center;color:var(--subtext);font-size:14px;margin-top:18px;cursor:pointer;">← start over</div>`;
   let h = '';
 
@@ -4812,7 +4824,7 @@ function obRender() {
         <b>Now the important bit:</b> go and do it once with the clock running. That's
         when the app starts learning, and it's the whole point.</div>
       ${_ob.planned
-        ? `<div style="text-align:center;color:#30d158;font-size:15px;font-weight:600;margin-top:16px;">📅 On your planner</div>`
+        ? `<div style="text-align:center;color:var(--green);font-size:15px;font-weight:600;margin-top:16px;">📅 On your planner</div>`
         : `<div style="display:flex;gap:10px;margin-top:14px;">
              <button onclick="obPlan('today')" style="flex:1;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;">Plan it today</button>
              <button onclick="obPlan('tomorrow')" style="flex:1;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;font-weight:600;cursor:pointer;">Tomorrow</button>
@@ -5624,7 +5636,7 @@ function _gwoFirstStartRender() {
   } catch (e) {}
   if (!plan) { el.style.display = 'none'; el.innerHTML = ''; return; }
   el.style.display = 'block';
-  el.innerHTML = `<button onclick="_gwoStartFirst(decodeURIComponent('${_encArg(plan.id)}'))" style="width:100%;background:var(--green);color:#fff;border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;">▶ Start ${_escHtml(plan.task)}</button>`;
+  el.innerHTML = `<button onclick="_gwoStartFirst(decodeURIComponent('${_encArg(plan.id)}'))" style="width:100%;background:var(--green-fill);color:#fff;border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;">▶ Start ${_escHtml(plan.task)}</button>`;
 }
 
 // ⭐ DAY-1 WIN (Steven Cravotta, 18 Nov 2026): after a new person's FIRST timed job, show
@@ -6468,7 +6480,7 @@ function _syncChecklistOrderUI() {
   const mode = localStorage.getItem('kr_checklist_order') || 'manual';
   const m = document.getElementById('clorder-manual'), l = document.getElementById('clorder-lastused'), t = document.getElementById('clorder-typical');
   if (!m || !t || !l) return;
-  const on = b => { b.style.background = 'var(--blue)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
+  const on = b => { b.style.background = 'var(--blue-fill)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
   const off = b => { b.style.background = 'var(--card)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)'; };
   (mode === 'manual' ? on : off)(m);
   (mode === 'lastused' ? on : off)(l);
@@ -6484,7 +6496,7 @@ function setFlagNewPos(pos) {
 function _syncFlagNewPosUI() {
   const b = document.getElementById('flagpos-bottom'), t = document.getElementById('flagpos-top');
   if (!b || !t) return;
-  const on = el => { el.style.background = 'var(--blue)'; el.style.color = '#fff'; el.style.borderColor = 'var(--blue)'; };
+  const on = el => { el.style.background = 'var(--blue-fill)'; el.style.color = '#fff'; el.style.borderColor = 'var(--blue)'; };
   const off = el => { el.style.background = 'var(--card)'; el.style.color = 'var(--text)'; el.style.borderColor = 'var(--border)'; };
   (_flagNewPos() === 'top' ? on : off)(t);
   (_flagNewPos() === 'top' ? off : on)(b);
@@ -7555,7 +7567,7 @@ function _linkifyText(s) {
     const tm = url.match(/(?:&amp;|[.,;:!?)\]])+$/);   // strip trailing sentence punctuation
     if (tm) { tail = tm[0]; url = url.slice(0, -tail.length); }
     if (!url) return m;
-    return `<a href="${url}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="color:#5ac8fa;text-decoration:underline;">${url}</a>${tail}`;
+    return `<a href="${url}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="color:var(--blue);text-decoration:underline;">${url}</a>${tail}`;
   });
 }
 let _runSegBlockTapUntil = 0;
@@ -7639,7 +7651,7 @@ function _renderRunAddBatches(job, show) {
     const on = _runAddBatch === val;
     const set = val === null ? 'null' : "decodeURIComponent('" + enc(val) + "')";
     return '<span onclick="_runAddBatch=' + set + ';_renderRunAddBatches(decodeURIComponent(\'' + enc(job) + '\'),true)" style="display:inline-block;padding:6px 12px;border-radius:14px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--blue);'
-      + (on ? 'background:var(--blue);color:#fff;' : 'color:var(--blue);') + '">' + _escHtml(label) + '</span>';
+      + (on ? 'background:var(--blue-fill);color:#fff;' : 'color:var(--blue);') + '">' + _escHtml(label) + '</span>';
   };
   el.innerHTML = '<div style="font-size:12px;color:var(--subtext);margin:12px 0 6px;">Batch</div><div style="display:flex;flex-wrap:wrap;gap:6px;">'
     + chip(null, 'No batch') + rec.order.map(b => chip(b, '▣ ' + b)).join('') + '</div>';
@@ -8205,7 +8217,7 @@ function renderRepairHistory() {
       + (r.best ? ' · ' + Math.round(r.best.score * 100) + '% match' : '');
     return `<div style="border-top:1px solid var(--border);padding:12px 0;">
       <div style="display:flex;gap:10px;align-items:flex-start;">
-        ${r.best ? `<div onclick="_repairToggle(${i})" style="flex-shrink:0;width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:${r.on ? 'var(--blue)' : 'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">${r.on ? '✓' : ''}</div>`
+        ${r.best ? `<div onclick="_repairToggle(${i})" style="flex-shrink:0;width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:${r.on ? 'var(--blue-fill)' : 'transparent'};color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;">${r.on ? '✓' : ''}</div>`
           : `<div style="flex-shrink:0;width:24px;"></div>`}
         <div style="min-width:0;flex:1;">
           <div style="font-size:12px;color:var(--subtext);">${meta}</div>
@@ -8364,7 +8376,7 @@ function _askRenameScope(job, oldName, newName) {
   const short = s => (s.length > 60 ? s.slice(0, 60).trimEnd() + '…' : s);
   document.getElementById('rename-scope-body').innerHTML =
     `<div style="font-size:14px;color:var(--subtext);line-height:1.5;padding:0 0 12px;">“${_escTxt(short(oldName))}” is also on ${others.length === 1 ? 'another job' : others.length + ' other jobs'}: <b style="color:var(--text);">${others.map(_escTxt).join(', ')}</b>.</div>
-     <div onclick="_renameScopePick('job')" style="padding:14px;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:700;text-align:center;cursor:pointer;margin-bottom:6px;">Just this job</div>
+     <div onclick="_renameScopePick('job')" style="padding:14px;border-radius:12px;background:var(--blue-fill);color:#fff;font-size:16px;font-weight:700;text-align:center;cursor:pointer;margin-bottom:6px;">Just this job</div>
      <div style="font-size:12px;color:var(--subtext);line-height:1.45;padding:0 4px 12px;">Only <b>${_escTxt(job)}</b> gets the new name. The other ${others.length === 1 ? 'job keeps' : 'jobs keep'} “${_escTxt(short(oldName))}” and ${others.length === 1 ? 'its' : 'their'} own times.</div>
      <div onclick="_renameScopePick('all')" style="padding:13px;border-radius:12px;border:1px solid var(--blue);color:var(--blue);font-size:15px;font-weight:600;text-align:center;cursor:pointer;margin-bottom:6px;">Every job that has it (${others.length + 1})</div>
      <div style="font-size:12px;color:var(--subtext);line-height:1.45;padding:0 4px 12px;">The new wording everywhere, with all the times kept together as one task.</div>
@@ -8464,7 +8476,7 @@ function renderRunDone() {
       const total = stepsFor(clockState.task, _ri).length;
       if (total) { const dn = (clockState.stepDone || []).filter(x => x.item === _ri).length; stepInfo = `<div style="font-size:12px;color:var(--run-green);margin-top:3px;">✓ ${dn}/${total} steps done</div>`; }
     }
-    const tick = `<span onclick="reviveDoneItem(${i})" title="Tap to un-tick" style="width:24px;height:24px;border-radius:${r.kind === 'task' ? '50%' : '7px'};background:#30d158;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#05070c;font-size:14px;cursor:pointer;margin-top:1px;">✓</span>`;
+    const tick = `<span onclick="reviveDoneItem(${i})" title="Tap to un-tick" style="width:24px;height:24px;border-radius:${r.kind === 'task' ? '50%' : '7px'};background:var(--mint);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:14px;cursor:pointer;margin-top:1px;">✓</span>`;
     return `<div style="display:flex;gap:12px;padding:14px 0;border-top:0.5px solid var(--run-fill2);">
       ${tick}
       <div style="flex:1;min-width:0;">
@@ -8851,7 +8863,7 @@ function updateRunRing(netElapsedSec) {
     }
     const ft = formatTimeAmPm(String(fd.getHours()).padStart(2, '0') + ':' + String(fd.getMinutes()).padStart(2, '0'));
     finishEl.textContent = (!live && over) ? '🏁 was ~' + ft : '🏁 finish ~' + ft;
-    finishEl.style.color = over ? '#ff9f0a' : '#30d158';
+    finishEl.style.color = over ? '#ff9f0a' : 'var(--green)';
   } else if (finishEl) {
     finishEl.textContent = '';
   }
@@ -8952,7 +8964,7 @@ function renderRunChecklist() {
     // Hidden (v410), a job with batches stays in Batches: _runGroupBy is set per job
     // at the start of each run, so nobody is left stuck in the other order.
     if (_hasBatches && !featureHidden('run-view')) {
-      const _gopt = (k, label) => `<span onclick="setRunGroupBy('${k}')" style="padding:5px 12px;border-radius:14px;font-size:12px;font-weight:600;cursor:pointer;${_runGroupBy === k ? 'background:rgba(90,200,250,0.18);color:var(--run-blue);' : 'color:var(--run-sub);'}">${label}</span>`;
+      const _gopt = (k, label) => `<span onclick="setRunGroupBy('${k}')" style="padding:5px 12px;border-radius:14px;font-size:12px;font-weight:600;cursor:pointer;${_runGroupBy === k ? 'background:rgba(124,162,243,0.18);color:var(--run-blue);' : 'color:var(--run-sub);'}">${label}</span>`;
       // ⚠️ These are SORT ORDERS, not filters. "Flagged" read as "show only flagged",
       // so when a run came back with its flags lost the view showed all 52 tasks and
       // looked broken rather than empty. "Flagged first" says what it does.
@@ -8981,7 +8993,7 @@ function renderRunChecklist() {
         const _cMins = _ci && typeof _ci.mins === 'number' && isFinite(_ci.mins) && _ci.mins > 0 ? fmtMin(_ci.mins) : '';
         const _cLabel = _cTime ? (_cTime + (_cMins ? ' · ' + _cMins : '')) : 'earlier';
         return `<div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-top:0.5px solid var(--run-fill2);opacity:0.5;">
-          <span style="width:24px;height:24px;border-radius:50%;background:#30d158;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#05070c;font-size:14px;">✓</span>
+          <span style="width:24px;height:24px;border-radius:50%;background:var(--mint);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:14px;">✓</span>
           <span style="flex:1;font-size:16px;color:var(--run-sub);text-decoration:line-through;">${_escHtml(s)}</span>
           <span style="font-size:12px;color:var(--run-faint);white-space:nowrap;">${_cLabel}</span></div>`;
       }
@@ -9039,7 +9051,7 @@ function renderRunChecklist() {
           _chipOn = _reps > 0;
           _chipTitle = `${_reps} done — tap to undo last`;
         }
-        const _chip = `<span onclick="event.stopPropagation();undoTaskRep(decodeURIComponent('${enc}'))" title="${_chipTitle}" style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:9px;font-weight:700;cursor:pointer;background:${_chipOn ? 'rgba(48,209,88,0.22)' : 'transparent'};border:1px solid ${_chipOn ? 'rgba(48,209,88,0.6)' : 'var(--run-fill4)'};color:${_chipOn ? '#30d158' : 'var(--run-sub)'};">${_chipTxt}</span>`;
+        const _chip = `<span onclick="event.stopPropagation();undoTaskRep(decodeURIComponent('${enc}'))" title="${_chipTitle}" style="display:inline-flex;align-items:center;padding:1px 8px;border-radius:9px;font-weight:700;cursor:pointer;background:${_chipOn ? 'rgba(48,209,88,0.22)' : 'transparent'};border:1px solid ${_chipOn ? 'rgba(48,209,88,0.6)' : 'var(--run-fill4)'};color:${_chipOn ? 'var(--green)' : 'var(--run-sub)'};">${_chipTxt}</span>`;
         // ⭐ − / + add and remove a PLANNED lap, the same control as the Organise
         // sheet's 🔁 pill and the same function underneath, put here because this is
         // where you are when you realise you need another lap. It had lived only on
@@ -9094,7 +9106,7 @@ function renderRunChecklist() {
           const _sdur = checked ? stepDur[s + '~|~' + st] : null;
           const _stime = _sdur ? `<span style="font-size:12px;color:var(--run-green);font-weight:600;white-space:nowrap;flex-shrink:0;">${fmtMin(_sdur)}</span>` : '';
           return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0 8px 12px;">
-            <span style="font-size:15px;flex-shrink:0;color:${checked ? '#30d158' : 'var(--run-faint)'};">${checked ? '✓' : '·'}</span>
+            <span style="font-size:15px;flex-shrink:0;color:${checked ? 'var(--green)' : 'var(--run-faint)'};">${checked ? '✓' : '·'}</span>
             <span style="flex:1;font-size:15px;${checked ? 'color:var(--run-faint);text-decoration:line-through;' : 'color:var(--run-text2);'}">${_escHtml(st)}</span>${_stime}</div>`;
         }).join('');
         // Steps are editable mid-run — saved globally, so the jobs page gets them too.
@@ -9143,7 +9155,7 @@ function renderRunChecklist() {
           ontouchstart="clBatchSwipeStart(event)" ontouchmove="clBatchSwipeMove(event)" ontouchend="clBatchSwipeEnd(event)"
           onclick="toggleRunGroup(decodeURIComponent('${encodeURIComponent(g.key).replace(/'/g, '%27')}'), ${col})" style="display:flex;align-items:center;gap:8px;padding:15px 0 6px;cursor:pointer;">
           <span style="color:var(--run-sub);font-size:13px;">${col ? '▸' : '▾'}</span>
-          <span style="font-size:13px;font-weight:700;letter-spacing:0.3px;color:${g.loose ? 'var(--run-sub)' : (allDone ? '#30d158' : 'var(--run-text2)')};">${fl ? _goMark(true) : ''}${allDone ? '✓ ' : ''}${_escHtml(g.name)}</span>
+          <span style="font-size:13px;font-weight:700;letter-spacing:0.3px;color:${g.loose ? 'var(--run-sub)' : (allDone ? 'var(--green)' : 'var(--run-text2)')};">${fl ? _goMark(true) : ''}${allDone ? '✓ ' : ''}${_escHtml(g.name)}</span>
           <span style="font-size:11px;color:var(--run-faint);background:var(--run-fill1);border-radius:9px;padding:1px 7px;">${doneN}/${g.members.length}${est ? ' · ~' + fmtMin(est) : ''}</span>
           <span style="flex:1;"></span></div>`;
         return hd + (col ? '' : _batchBody(g.members));
@@ -9170,7 +9182,7 @@ function renderRunChecklist() {
       const fullMeta = (expanded && caughtTs) ? ` · Caught ${_inboxStamp(caughtTs)}${pinnedTs ? ' · 📌 ' + _inboxStamp(pinnedTs) : ''}${p.editedTs ? ' · ✏️ ' + _inboxStamp(p.editedTs) : ''}` : '';
       const thumb = expanded ? _photoThumbHtml(p, 80) : '';
       const clamp = expanded ? '' : 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;';
-      const box = `<span onclick="togglePinnedNote('${p.id}')" style="width:22px;height:22px;border-radius:7px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;${isDone ? 'background:#30d158;' : 'border:1.5px solid var(--run-ring);'}">${isDone ? '<span style="color:#05070c;font-size:13px;">✓</span>' : ''}</span>`;
+      const box = `<span onclick="togglePinnedNote('${p.id}')" style="width:22px;height:22px;border-radius:7px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;${isDone ? 'background:var(--mint);' : 'border:1.5px solid var(--run-ring);'}">${isDone ? '<span style="color:var(--navy);font-size:13px;">✓</span>' : ''}</span>`;
       const durStr = (isDone && dur['pin:' + p.id] != null) ? `<span style="font-size:13px;color:var(--run-green);font-weight:600;white-space:nowrap;flex-shrink:0;">${fmtMin(dur['pin:' + p.id])}</span>` : '';
       return `<div class="pin-row" data-pin-id="${p.id}" data-pin-task="${pinTaskAttr}" data-pin-flagged="${p.flagged && !isDone ? '1' : ''}" ontouchstart="pinSwipeStart(event)" ontouchmove="pinSwipeMove(event)" ontouchend="pinSwipeEnd(event)" style="display:flex;gap:12px;padding:14px 0;border-top:0.5px solid var(--run-fill2);${p.flagged && !isDone ? 'background:rgba(255,214,10,0.06);' : ''}${isDone ? 'opacity:0.55;' : ''}">
         ${box}
@@ -9230,7 +9242,7 @@ function renderRunChecklist() {
   // ⚠️ Always there while clocked in (v451): breaks and Clock Out live on the run sheet, so
   // a job with nothing flagged still has to reach it.
   if (clockState && clockState.running) {
-    runSheetHtml = `<div onclick="openRunSheet()" style="display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(90,200,250,0.4);background:rgba(90,200,250,0.1);color:var(--run-blue);font-size:13px;font-weight:600;cursor:pointer;">📋 Run sheet — what finishes when</div>`;
+    runSheetHtml = `<div onclick="openRunSheet()" style="display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(124,162,243,0.4);background:rgba(124,162,243,0.1);color:var(--run-blue);font-size:13px;font-weight:600;cursor:pointer;">📋 Run sheet — what finishes when</div>`;
   }
   const prevScroll = (document.getElementById('run-checklist-scroll') || {}).scrollTop || 0;
   el.innerHTML = headerHtml + runSheetHtml + `<div id="run-checklist-scroll" onscroll="runListInteract()" style="flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;">${rows}</div>`;
@@ -9433,7 +9445,7 @@ function renderDayView() {
         ? '<span style="font-size:10px;font-weight:700;color:#8E7BEF;background:rgba(142,123,239,0.18);padding:1px 6px;border-radius:6px;">ROBOT</span>'
         : '<span style="font-size:10px;font-weight:700;color:#BA7517;background:rgba(186,117,23,0.18);padding:1px 6px;border-radius:6px;">TO-DO</span>';
       const durPill = (typeof it.dur === 'number' && isFinite(it.dur) && it.dur > 0)
-        ? `<span style="font-size:11px;font-weight:600;color:var(--blue);background:rgba(59,130,246,0.12);padding:1px 6px;border-radius:6px;white-space:nowrap;flex-shrink:0;">⏱ ${fmtMin(it.dur)}</span>`
+        ? `<span style="font-size:11px;font-weight:600;color:var(--blue);background:rgba(37,100,235,0.12);padding:1px 6px;border-radius:6px;white-space:nowrap;flex-shrink:0;">⏱ ${fmtMin(it.dur)}</span>`
         : '';
       return `<div style="display:flex;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid var(--border);">
         <span style="color:${it.kind === 'bot' ? '#8E7BEF' : 'var(--green)'};font-size:14px;flex-shrink:0;">✓</span>
@@ -9609,7 +9621,7 @@ function renderTaskTrend() {
   const isDark = document.body.classList.contains('dark');
   const textColor = '#8E8E93';
   const gridColor = isDark ? '#38383A' : '#E5E5EA';
-  const blue = '#007AFF';
+  const blue = '#2564eb';
   const avgColor = isDark ? '#FFD60A' : '#FF9500';
 
   if (!series.length) {
@@ -9684,10 +9696,10 @@ function renderTaskTrend() {
     // tell WHICH one you were about to exclude. Lincoln, 27 Sep.
     const _sel = _trendSelKey && s.xkey === _trendSelKey;
     if (s.excl) {
-      ctx.strokeStyle = _sel ? '#30d158' : textColor; ctx.lineWidth = _sel ? 2.5 : 1.5;
+      ctx.strokeStyle = _sel ? 'var(--green)' : textColor; ctx.lineWidth = _sel ? 2.5 : 1.5;
       ctx.beginPath(); ctx.arc(x, y, _sel ? 6 : 4, 0, Math.PI * 2); ctx.stroke();
     } else {
-      ctx.fillStyle = _sel ? '#30d158' : blue;
+      ctx.fillStyle = _sel ? 'var(--green)' : blue;
       ctx.beginPath(); ctx.arc(x, y, _sel ? 6 : 4, 0, Math.PI * 2); ctx.fill();
     }
     _taskTrendPts.push({ x, y, s });
@@ -9719,7 +9731,7 @@ function renderTaskTrend() {
       // Only a TASK completion can be excluded — a whole clocked run is the timesheet
       // itself, and dropping one of those is a delete, not an exclusion.
       const act = (_trendMode === 'task' && s.xkey)
-        ? ` · <span onclick="_taskTrendExcl(decodeURIComponent('${encodeURIComponent(s.xkey).replace(/'/g, '%27')}'))" style="color:${s.excl ? '#5ac8fa' : '#ff9f0a'};font-weight:700;cursor:pointer;">${s.excl ? '↺ put it back' : '✕ exclude this one'}</span>`
+        ? ` · <span onclick="_taskTrendExcl(decodeURIComponent('${encodeURIComponent(s.xkey).replace(/'/g, '%27')}'))" style="color:${s.excl ? 'var(--blue)' : '#ff9f0a'};font-weight:700;cursor:pointer;">${s.excl ? '↺ put it back' : '✕ exclude this one'}</span>`
         : '';
       cap.innerHTML = `<b style="color:var(--text)">${dt.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</b> — ${fmtMin(s.minutes)}`
         + (s.dayCount > 1 ? ` · ${_trendMode === 'job' ? 'run' : 'lap'} ${s.lapIdx} of ${s.dayCount}` : '')
@@ -10526,7 +10538,7 @@ function openTsPdf() {
   if (!_tsFilteredEntries().length) { showToast('No timesheets showing to save'); return; }
   const btn = (daily, label, note) => {
     const solid = daily === (_tsView() === 'days');
-    return `<div onclick="pickTsPdf(${daily})" style="padding:13px;border-radius:12px;${solid ? 'background:var(--blue);color:#fff;' : 'border:1px solid var(--blue);color:var(--blue);'}font-size:16px;font-weight:700;text-align:center;cursor:pointer;margin-bottom:6px;">${label}</div>
+    return `<div onclick="pickTsPdf(${daily})" style="padding:13px;border-radius:12px;${solid ? 'background:var(--blue-fill);color:#fff;' : 'border:1px solid var(--blue);color:var(--blue);'}font-size:16px;font-weight:700;text-align:center;cursor:pointer;margin-bottom:6px;">${label}</div>
       <div style="font-size:12px;color:var(--subtext);line-height:1.45;padding:0 4px 12px;">${note}</div>`;
   };
   document.getElementById('ts-pdf-body').innerHTML =
@@ -11198,7 +11210,7 @@ function setCreateTaskSort(mode) {
 function _syncCeSortButtons() {
   const r = document.getElementById('ce-sort-recent'), u = document.getElementById('ce-sort-used');
   if (!r || !u) return;
-  const on = b => { b.style.background = 'var(--blue)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
+  const on = b => { b.style.background = 'var(--blue-fill)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
   const off = b => { b.style.background = 'var(--card)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)'; };
   (_ceTaskSort === 'recent' ? on : off)(r);
   (_ceTaskSort === 'used' ? on : off)(u);
@@ -11242,7 +11254,7 @@ function renderCreateTaskList() {
     const matchEquip = (q && !featureHidden('equipment')) ? taskEquipmentList(r.task).filter(e => e.toLowerCase().includes(q)) : [];
     const equipHtml = matchEquip.map(e => `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">🔧 ${highlightMatch(e, q)}</div>`).join('');
     return `<div onclick='selectSearchedTask(${JSON.stringify({frequency:r.frequency,group:r.group,task:r.task})})'
-        style="padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;background:${isSel ? 'rgba(0,122,255,0.08)' : 'transparent'};${i < rows.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}">
+        style="padding:12px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;background:${isSel ? 'rgba(37,100,235,0.08)' : 'transparent'};${i < rows.length - 1 ? 'border-bottom:1px solid var(--border);' : ''}">
       <div style="min-width:0;">
         <div style="font-size:15px;font-weight:500;">${q ? highlightMatch(r.task, q) : r.task}</div>
         ${sub ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">${sub}${badge}</div>` : ''}
@@ -11768,7 +11780,7 @@ function _ciDragMove(e) {
   const hit = document.elementFromPoint(t.clientX, t.clientY);
   const hd = hit ? hit.closest('[data-ci-batch]') : null;
   if (_ciDrag.over && _ciDrag.over !== hd) _ciDrag.over.style.background = '';
-  if (hd) hd.style.background = 'rgba(10,132,255,0.14)';
+  if (hd) hd.style.background = 'rgba(37,100,235,0.14)';
   _ciDrag.over = hd;
   _clEdgeScroll(document.getElementById(_ciHost + '-tasks'), t.clientY, () => {});
 }
@@ -11850,7 +11862,7 @@ function _ciRenderList(resetScroll) {
   const exBtn = document.getElementById(_ciHost + '-expand'), fullBtn = document.getElementById(_ciHost + '-full');
   if (exBtn) exBtn.style.display = batched ? '' : 'none';
   const _allOpenNow = !batched || secs.every((x, i) => _ciOpen[i]);
-  const lit = (b, on) => { if (b) { b.style.background = on ? 'var(--blue)' : 'none'; b.style.color = on ? '#fff' : 'var(--blue)'; } };
+  const lit = (b, on) => { if (b) { b.style.background = on ? 'var(--blue-fill)' : 'none'; b.style.color = on ? '#fff' : 'var(--blue)'; } };
   lit(exBtn, batched && _allOpenNow && !_ciWrap);
   lit(fullBtn, _ciWrap);
   const keep = el.scrollTop;
@@ -11896,9 +11908,9 @@ function _clockInRowHtml(t, lastMap, est, laps, done, wrap) {
     try { const d = new Date(done.at); if (!isNaN(d)) at = formatTimeAmPm(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')); } catch (e) {}
     const took = (done.mins != null && isFinite(done.mins)) ? fmtMin(done.mins) : '';
     return '<div style="' + rowCss + '">'
-      + '<span style="flex-shrink:0;font-size:13px;color:#30d158;font-weight:700;">\u2713</span>'
+      + '<span style="flex-shrink:0;font-size:13px;color:var(--green);font-weight:700;">\u2713</span>'
       + '<span style="flex:1;min-width:0;font-size:14px;color:var(--subtext);' + nameCss + '">' + _escHtml(t) + '</span>'
-      + '<span style="flex-shrink:0;font-size:11.5px;color:#30d158;white-space:nowrap;">' + _escHtml(['done', at, took].filter(Boolean).join(' \u00b7 ')) + '</span></div>';
+      + '<span style="flex-shrink:0;font-size:11.5px;color:var(--green);white-space:nowrap;">' + _escHtml(['done', at, took].filter(Boolean).join(' \u00b7 ')) + '</span></div>';
   }
   const k = _normTaskKey(t), a = est[k];
   const seeded = _taskIsSeeded(t);
@@ -11907,7 +11919,7 @@ function _clockInRowHtml(t, lastMap, est, laps, done, wrap) {
   const meta = [when, time].filter(Boolean).join(' \u00b7 ') || 'not done yet';
   return '<div style="' + rowCss + '">'
     + '<span style="flex:1;min-width:0;font-size:14px;color:var(--text);' + nameCss + '">' + _escHtml(t) + '</span>'
-    + (laps > 1 ? '<span style="flex-shrink:0;font-size:11.5px;font-weight:700;color:#30d158;">\u00d7' + laps + '</span>' : '')
+    + (laps > 1 ? '<span style="flex-shrink:0;font-size:11.5px;font-weight:700;color:var(--green);">\u00d7' + laps + '</span>' : '')
     + '<span style="flex-shrink:0;font-size:11.5px;color:var(--subtext);white-space:nowrap;' + (seeded ? 'font-style:italic;opacity:0.8;' : '') + '">' + _escHtml(meta) + '</span></div>';
 }
 // The block's own plan: flagged tasks only, in the block's order, with planned
@@ -12512,7 +12524,7 @@ function updateStats() {
 let _chartPeriod = 'week';
 let _chartDimension = 'group';
 let _chartBarRegions = []; // [{key, x, y, w, h}]
-const _chartColors = ['#007AFF','#34C759','#FF9500','#FF3B30','#AF52DE','#00C7BE','#FF6B6B','#5AC8FA','#FFCC00','#FF2D55'];
+const _chartColors = ['#2564eb','#34C759','#FF9500','#FF3B30','#AF52DE','#00C7BE','#FF6B6B','#5AC8FA','#FFCC00','#FF2D55'];
 
 function setChartPeriod(period, btn) {
   _chartPeriod = period;
@@ -12846,7 +12858,7 @@ function renderDashBrief() {
   if (trends.length) {
     html += trends.slice(0, 6).map(t => {
       const up = t.delta > 0;
-      const col = up ? '#ff9f0a' : '#30d158';
+      const col = up ? '#ff9f0a' : 'var(--green)';
       const arrow = up ? '▲' : '▼';
       return `<div onclick="${jobArg(t.job)}" style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer;">
         <span style="flex:1;min-width:0;font-size:15px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(t.job)}</span>
@@ -14438,7 +14450,7 @@ function _renderWhoseHours() {
       ? '<div onclick="repairMyHours()" style="margin-top:10px;padding:11px;border-radius:10px;background:rgba(255,159,10,0.15);border:1px solid rgba(255,159,10,0.5);color:#ff9f0a;font-weight:700;font-size:14px;text-align:center;cursor:pointer;">↩ Move ' + foreignN + " that aren't mine out of my hours</div>"
       : '<div style="margin-top:10px;font-size:12px;color:var(--subtext);">Nothing here looks like someone else\'s.</div>') +
     dispRows +
-    (moved ? '<div onclick="restoreMovedHours()" style="margin-top:8px;font-size:12px;color:#5ac8fa;cursor:pointer;text-align:center;">↩ Put back the ' + moved + ' moved earlier</div>' : '');
+    (moved ? '<div onclick="restoreMovedHours()" style="margin-top:8px;font-size:12px;color:var(--blue);cursor:pointer;text-align:center;">↩ Put back the ' + moved + ' moved earlier</div>' : '');
 }
 
 // 🤖 Put back robot runs that an earlier repair swept out. The v342 repair matched
@@ -15352,7 +15364,7 @@ async function openDriveBackups() {
       // single-file route still works and is checked before it is offered.
       _renderDriveBackups('');
       body.insertAdjacentHTML('beforeend', '<div class="settings-note" style="margin:10px 0;">Your Apps Script is an older version and cannot list backups yet. Redeploy it to choose a date.</div>'
-        + '<button class="btn-sync" style="background:var(--green);" onclick="_restoreNewestDriveBackup()">☁️ Check the newest Drive backup</button>');
+        + '<button class="btn-sync" style="background:var(--green-fill);" onclick="_restoreNewestDriveBackup()">☁️ Check the newest Drive backup</button>');
       return;
     }
     json.backups.forEach(b => _driveBackupRows.push({ name: b.name, label: _backupDayLabel(b.name), sub: _fmtKB(b.size || 0), stats: b.stats || {}, collapsed: !!b.collapsed }));
@@ -16357,7 +16369,7 @@ function _renderDirectoryInner(list) {
             const nPins = featureHidden('todos') ? 0 : (taskNotes[task] || []).length;
             const pinBadge = nPins ? `<span onclick="event.stopPropagation();showPinnedNotesPopup(this)" ontouchstart="event.stopPropagation()" title="View ${nPins} to-do${nPins === 1 ? '' : 's'}" style="display:inline-block;background:#FFD60A;color:#000;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle;cursor:pointer;">📌 ${nPins}</span>` : '';
             const hasVideo = !!(taskVideos[task] || {}).id && !featureHidden('job-video');
-            const videoBadge = hasVideo ? `<span onclick="event.stopPropagation();playVideoForTask(decodeURIComponent('${_encArg(task)}'))" ontouchstart="event.stopPropagation()" title="Watch how-to video" style="display:inline-block;background:var(--blue);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle;cursor:pointer;">🎥</span>` : '';
+            const videoBadge = hasVideo ? `<span onclick="event.stopPropagation();playVideoForTask(decodeURIComponent('${_encArg(task)}'))" ontouchstart="event.stopPropagation()" title="Watch how-to video" style="display:inline-block;background:var(--blue-fill);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle;cursor:pointer;">🎥</span>` : '';
             const nLinks = featureHidden('job-links') ? 0 : (jobLinksMap[task] || []).length;
             const linkBadge = nLinks ? `<span title="${nLinks} file${nLinks === 1 ? '' : 's'} / link${nLinks === 1 ? '' : 's'}" style="display:inline-block;background:var(--bg);border:1px solid var(--border);color:var(--subtext);font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:middle;">🔗 ${nLinks}</span>` : '';
             const lu = lastUsed[task];
@@ -16385,7 +16397,7 @@ function _renderDirectoryInner(list) {
                 ${usedLine}
                 ${_dirSort === 'used' && _dirCounts[task] ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">🔂 Done ${_dirCounts[task]}×</div>` : ''}
                 ${taskAvg[task] ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">⏱ Avg ${fmtMin(taskAvg[task])}</div>` : ''}
-                ${(jobHorizon(task) && !featureHidden('horizon')) ? `<div style="font-size:12px;color:#5ac8fa;margin-top:2px;">🗓 ${_horizonLabel(jobHorizon(task))}</div>` : ''}
+                ${(jobHorizon(task) && !featureHidden('horizon')) ? `<div style="font-size:12px;color:var(--blue);margin-top:2px;">🗓 ${_horizonLabel(jobHorizon(task))}</div>` : ''}
                 ${meta.client ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">👥 ${_escHtml(meta.client)}</div>` : ''}
                 ${(meta.location && !featureHidden('location')) ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">📍 ${meta.location}</div>` : ''}
                 ${(equip.length && !featureHidden('equipment')) ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">🔧 ${equip.join(', ')}</div>` : ''}
@@ -16394,7 +16406,7 @@ function _renderDirectoryInner(list) {
               ${(_dirSelecting && _dirHasTimes(task))
                 ? `<div style="flex-shrink:0;margin-left:10px;font-size:11px;font-weight:700;color:#FF9F0A;border:1px solid #FF9F0A;border-radius:8px;padding:3px 7px;white-space:nowrap;">⏱ ${_dirHasTimes(task)} timesheet${_dirHasTimes(task) === 1 ? '' : 's'}</div>`
                 : _dirSelecting
-                ? `<div class="dir-sel-dot" style="flex-shrink:0;width:24px;height:24px;border-radius:50%;margin-left:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;${_dirSel.has(task) ? 'background:var(--blue);border:2px solid var(--blue);color:#fff;' : 'border:2px solid var(--subtext);color:transparent;'}">✓</div>`
+                ? `<div class="dir-sel-dot" style="flex-shrink:0;width:24px;height:24px;border-radius:50%;margin-left:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;${_dirSel.has(task) ? 'background:var(--blue-fill);border:2px solid var(--blue);color:#fff;' : 'border:2px solid var(--subtext);color:transparent;'}">✓</div>`
                 : `<div style="color:var(--subtext);font-size:18px;padding-left:8px;">›</div>`}
             </div>`;
   };
@@ -16460,7 +16472,7 @@ function _renderDirectoryInner(list) {
       const ordered = [...savedOrder.filter(t => tasks.includes(t)), ...tasks.filter(t => !savedOrder.includes(t))];
       return `
         <div style="margin:0 12px 8px;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
-          <div style="padding:10px 16px;background:var(--blue);color:#fff;font-size:12px;font-weight:700;letter-spacing:0.3px;">${grp}</div>
+          <div style="padding:10px 16px;background:var(--blue-fill);color:#fff;font-size:12px;font-weight:700;letter-spacing:0.3px;">${grp}</div>
           <div class="dir-group-tasks" data-orderkey="${encodeURIComponent(orderKey)}">
           ${ordered.map(task => rowHtml(freq, grp, task)).join('')}
           </div>
@@ -17306,7 +17318,7 @@ function renderEquipmentPickerList() {
       style="padding:12px 4px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
       <div onclick="selectEquipment(decodeURIComponent('${enc}'))" style="flex:1;display:flex;align-items:center;gap:8px;cursor:pointer;">
         <span style="font-size:16px;color:var(--text);">${e}</span>
-        ${hasGuide ? '<span style="font-size:13px;color:var(--blue);background:#e8f0fe;padding:2px 6px;border-radius:6px;">Guide</span>' : ''}
+        ${hasGuide ? '<span style="font-size:13px;color:var(--blue);background:#e9f0fd;padding:2px 6px;border-radius:6px;">Guide</span>' : ''}
         ${isSelected ? '<span style="color:var(--blue);font-size:18px;margin-left:auto;">✓</span>' : '<span style="margin-left:auto;"></span>'}
       </div>
       <button onclick="openEquipmentGuide(decodeURIComponent('${enc}'))" style="background:none;border:none;color:var(--subtext);font-size:18px;cursor:pointer;padding:4px 6px;flex-shrink:0;" title="Guide">📋</button>
@@ -17787,7 +17799,7 @@ function renderDirSubtaskList(items) {
     if (_lsRow) { _lsRow.style.display = _lsv ? '' : 'none'; const st = document.getElementById('dir-lastdone-state'); if (st) st.textContent = _lsv === 'own' ? 'Only this job' : 'Counts other jobs'; } }
   const _TYMETA = {
     once:   { label: '1×', color: 'var(--subtext)', title: 'Once — tap to make it repeatable' },
-    repeat: { label: '↻',  color: '#30d158',        title: 'Repeatable — tick it as many times as you do it' },
+    repeat: { label: '↻',  color: 'var(--green)',        title: 'Repeatable — tick it as many times as you do it' },
   };
   // 🚩 Flagged tasks float to the top of the editor — same global flag the running
   // clock uses. Display order only: each row keeps its true index into _subtaskItems,
@@ -17840,7 +17852,7 @@ function renderDirSubtaskList(items) {
     // jobs does this play on" is the thing you most need to see at a glance.
     const _ownGuideHere = !!(_ownGuides && Object.prototype.hasOwnProperty.call(_ownGuides, s));
     if (hasGuide) metaBits.push(_guideGlyph + (_ownGuideHere ? ' 📍' : (_sharedWith > 0 ? ' 🔗' : '')));
-    if (_isRep) metaBits.push('<span style="color:#30d158;font-weight:700;">↻</span>');
+    if (_isRep) metaBits.push('<span style="color:var(--green);font-weight:700;">↻</span>');
     if (_remOn && !featureHidden('reminders')) metaBits.push('🔔');
     // 📷 ▶️ This job's photos and video for the task, tappable to view (v441).
     const _media = _jn ? _taskMediaChips(_jn, s, 'var(--blue)', _mmDir) : '';
@@ -17852,7 +17864,7 @@ function renderDirSubtaskList(items) {
     const metaLine = (_timeBits || metaBits.length) ? `<div class="dir-meta">${_timeBits}${metaBits.length ? `<span>${metaBits.join(' · ')}</span>` : ''}</div>` : '';
     return `
     <div id="strow-${i}" ontouchstart="stSwipeStart(event,${i})" ontouchmove="stSwipeMove(event)" ontouchend="stSwipeEnd(event)"
-      style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);${_flagged ? 'background:rgba(26,127,55,0.07);' : ''}">
+      style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);${_flagged ? 'background:rgba(21,121,59,0.07);' : ''}">
       ${_flagged ? '<span style="padding:5px 0 0;flex-shrink:0;"><span class="rsi rsi-go"></span></span>' : ''}
       <div style="color:var(--subtext);font-size:22px;padding:2px 4px 0;user-select:none;-webkit-user-select:none;cursor:grab;"
         ontouchstart="stTouchStart(event,${i})">≡</div>
@@ -18129,7 +18141,7 @@ function _stHdAt(y) {
 function _stHoverHd(y) {
   document.querySelectorAll('#dir-subtask-list [data-batch-hd]').forEach(h => { h.style.background = ''; h.style.color = ''; });
   const h = _stHdAt(y);
-  if (h) { h.style.background = 'rgba(0,122,255,0.14)'; h.style.color = 'var(--blue)'; }
+  if (h) { h.style.background = 'rgba(37,100,235,0.14)'; h.style.color = 'var(--blue)'; }
 }
 
 function stTouchCancel() {
@@ -18219,7 +18231,7 @@ function renderSubtaskPickerList() {
     return `<div style="padding:16px 4px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;">
       <div onclick="selectSubtask(decodeURIComponent('${enc}'),false)" style="flex:1;display:flex;align-items:center;gap:8px;cursor:pointer;">
         <span style="font-size:16px;color:var(--text);">${s}</span>
-        ${hasGuide ? `<span style="font-size:13px;color:var(--blue);background:#e8f0fe;padding:2px 6px;border-radius:6px;">${_pg.url ? '▶️ Video' : 'Guide'}</span>` : ''}
+        ${hasGuide ? `<span style="font-size:13px;color:var(--blue);background:#e9f0fd;padding:2px 6px;border-radius:6px;">${_pg.url ? '▶️ Video' : 'Guide'}</span>` : ''}
         ${isSelected ? '<span style="color:var(--blue);font-size:18px;margin-left:auto;">✓</span>' : '<span style="margin-left:auto;"></span>'}
       </div>
       <button onclick="openSubtaskGuide(decodeURIComponent('${enc}'), _dirJobName() || null)" style="background:none;border:none;color:var(--subtext);font-size:18px;cursor:pointer;padding:4px 6px;flex-shrink:0;">✎</button>
@@ -19037,7 +19049,7 @@ function renderBatchTaskPicker() {
     const inThis = rec.items[t] === _batchPickTarget;
     const other = !inThis && rec.items[t] && rec.order.includes(rec.items[t]) ? rec.items[t] : '';
     return `<div onclick="toggleBatchTask(decodeURIComponent('${enc(t)}'))" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--border);cursor:pointer;">
-      <span style="width:22px;height:22px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;${inThis ? 'background:var(--blue);' : 'border:1.5px solid var(--border);'}">${inThis ? '<span style="color:#fff;font-size:13px;">✓</span>' : ''}</span>
+      <span style="width:22px;height:22px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;${inThis ? 'background:var(--blue-fill);' : 'border:1.5px solid var(--border);'}">${inThis ? '<span style="color:#fff;font-size:13px;">✓</span>' : ''}</span>
       <span style="flex:1;min-width:0;font-size:15px;color:var(--text);">${_escTxt(t)}</span>
       ${other ? `<span style="font-size:11px;color:var(--subtext);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:2px 7px;flex-shrink:0;">▣ ${_escTxt(other)}</span>` : ''}
     </div>`;
@@ -19051,7 +19063,7 @@ function renderBatchTaskPicker() {
     const label = (p.text || '').split('\n')[0];
     const thumb = _photosHtml(p, 54);   // attached screenshots — tapping one opens the gallery, not the toggle
     return `<div onclick="toggleBatchTodo('${p.id}')" style="display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--border);cursor:pointer;">
-      <span style="width:22px;height:22px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;${inThis ? 'background:var(--blue);' : 'border:1.5px solid var(--border);'}">${inThis ? '<span style="color:#fff;font-size:13px;">✓</span>' : ''}</span>
+      <span style="width:22px;height:22px;border-radius:7px;flex-shrink:0;display:flex;align-items:center;justify-content:center;${inThis ? 'background:var(--blue-fill);' : 'border:1.5px solid var(--border);'}">${inThis ? '<span style="color:#fff;font-size:13px;">✓</span>' : ''}</span>
       <span style="flex:1;min-width:0;font-size:15px;color:var(--text);">📌 ${_escTxt(label)}${thumb}</span>
       ${other ? `<span style="font-size:11px;color:var(--subtext);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:2px 7px;flex-shrink:0;">▣ ${_escTxt(other)}</span>` : ''}
     </div>`;
@@ -19523,7 +19535,7 @@ function _pomoAlert() {
   _pomoBuzz();
   const t = document.getElementById('pomo-title'), s = document.getElementById('pomo-sub'), b = document.getElementById('pomo-buttons');
   if (!t || !s || !b) return;
-  const btn = (on, label, primary) => `<div onclick="${on}" style="padding:14px;border-radius:12px;text-align:center;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:8px;${primary ? 'background:var(--blue);color:#fff;' : 'border:1px solid var(--border);color:var(--text);'}">${label}</div>`;
+  const btn = (on, label, primary) => `<div onclick="${on}" style="padding:14px;border-radius:12px;text-align:center;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:8px;${primary ? 'background:var(--blue-fill);color:#fff;' : 'border:1px solid var(--border);color:var(--text);'}">${label}</div>`;
   if (p.brk) {
     t.innerHTML = _brkIco(false) + ' Break’s over';
     s.textContent = 'Your ' + p.mins + ' minute break is up.';
@@ -19631,7 +19643,7 @@ function _taskMediaChips(job, task, color, mm, icons) {   // icons: the Running 
   const n = photosFor(job, task, mm).length, v = videoFor(job, task, mm);
   if (!n && !v) return '';
   const e = s => encodeURIComponent(s).replace(/'/g, '%27');
-  const st = `display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;font-weight:700;color:${color || '#5ac8fa'};cursor:pointer;padding:1px 2px;`;
+  const st = `display:inline-flex;align-items:center;gap:3px;flex-shrink:0;font-size:11px;font-weight:700;color:${color || 'var(--blue)'};cursor:pointer;padding:1px 2px;`;
   return (n ? `<span onclick="event.stopPropagation();viewTaskPhotos(decodeURIComponent('${e(job)}'),decodeURIComponent('${e(task)}'))" ontouchstart="event.stopPropagation()" title="see the photos" style="${st}">${icons ? '<span class="rsi rsi-camera"></span>' : '📷'} ${n}</span>` : '')
        + (v ? `<span onclick="event.stopPropagation();playTaskVideo(decodeURIComponent('${e(job)}'),decodeURIComponent('${e(task)}'))" ontouchstart="event.stopPropagation()" title="watch the video" style="${st}">${icons ? '<span class="rsi rsi-play"></span>' : '▶️'} Video</span>` : '');
 }
@@ -20176,7 +20188,7 @@ let _inboxRemindersOnly = false;
 function toggleInboxReminders() {
   _inboxRemindersOnly = !_inboxRemindersOnly;
   const b = document.getElementById('inbox-reminders-btn');
-  if (b) { b.style.background = _inboxRemindersOnly ? 'var(--blue)' : 'var(--card)'; b.style.color = _inboxRemindersOnly ? '#fff' : 'var(--text)'; b.style.borderColor = _inboxRemindersOnly ? 'var(--blue)' : 'var(--border)'; }
+  if (b) { b.style.background = _inboxRemindersOnly ? 'var(--blue-fill)' : 'var(--card)'; b.style.color = _inboxRemindersOnly ? '#fff' : 'var(--text)'; b.style.borderColor = _inboxRemindersOnly ? 'var(--blue)' : 'var(--border)'; }
   renderInbox();
 }
 // Jump straight to the monthly history folders (no scrolling to the bottom).
@@ -20584,20 +20596,20 @@ function updateReminderBanners() {
         <div style="color:#fff;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${t}</div>
         ${lbl ? `<div style="color:var(--subtext);font-size:12px;margin-top:2px;">${lbl}</div>` : ''}
       </div>
-      <button onclick="doneNoteReminder('${n.id}')" aria-label="Done" title="Done${n.remindRepeat ? ' — ' + _repeatBackWhen(n.remindRepeat) : ''}" style="background:none;border:none;color:#30d158;font-size:20px;font-weight:700;cursor:pointer;padding:2px 6px;flex-shrink:0;">✓</button>
+      <button onclick="doneNoteReminder('${n.id}')" aria-label="Done" title="Done${n.remindRepeat ? ' — ' + _repeatBackWhen(n.remindRepeat) : ''}" style="background:none;border:none;color:var(--green);font-size:20px;font-weight:700;cursor:pointer;padding:2px 6px;flex-shrink:0;">✓</button>
       <button onclick="dismissReminder('${n.id}')" aria-label="Dismiss" style="background:none;border:none;color:var(--subtext);font-size:20px;cursor:pointer;padding:2px 6px;flex-shrink:0;">✕</button>
     </div>`;
   }).join('');
   const jobHtml = jobs.map(j => {
     const jn = _escHtml(j.job), jarg = _encArg(j.job);
     const lbl = _remindLabel(j.rec);
-    return `<div style="display:flex;align-items:center;gap:10px;background:#1c1c1e;border:1px solid rgba(90,200,250,0.55);border-radius:14px;margin:8px 10px 0;padding:12px 12px 12px 14px;box-shadow:0 5px 18px rgba(0,0,0,0.45);">
+    return `<div style="display:flex;align-items:center;gap:10px;background:#1c1c1e;border:1px solid rgba(124,162,243,0.55);border-radius:14px;margin:8px 10px 0;padding:12px 12px 12px 14px;box-shadow:0 5px 18px rgba(0,0,0,0.45);">
       <span style="font-size:18px;flex-shrink:0;">${j.rec.remindRepeat ? '🔁' : '🔔'}</span>
       <div onclick="openJobReminder(decodeURIComponent('${jarg}'))" style="flex:1;min-width:0;cursor:pointer;">
         <div style="color:#fff;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${jn}</div>
         ${lbl ? `<div style="color:var(--subtext);font-size:12px;margin-top:2px;">${lbl}</div>` : ''}
       </div>
-      <button onclick="doneJobReminder(decodeURIComponent('${jarg}'))" aria-label="Done" title="Done${j.rec.remindRepeat ? ' — ' + _repeatBackWhen(j.rec.remindRepeat) : ''}" style="background:none;border:none;color:#30d158;font-size:20px;font-weight:700;cursor:pointer;padding:2px 6px;flex-shrink:0;">✓</button>
+      <button onclick="doneJobReminder(decodeURIComponent('${jarg}'))" aria-label="Done" title="Done${j.rec.remindRepeat ? ' — ' + _repeatBackWhen(j.rec.remindRepeat) : ''}" style="background:none;border:none;color:var(--green);font-size:20px;font-weight:700;cursor:pointer;padding:2px 6px;flex-shrink:0;">✓</button>
       <button onclick="dismissJobReminder(decodeURIComponent('${jarg}'))" aria-label="Dismiss" style="background:none;border:none;color:var(--subtext);font-size:20px;cursor:pointer;padding:2px 6px;flex-shrink:0;">✕</button>
     </div>`;
   }).join('');
@@ -20611,7 +20623,7 @@ function updateReminderBanners() {
         <div style="color:#fff;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${tt}</div>
         <div style="color:var(--subtext);font-size:12px;margin-top:2px;">📂 ${jn}${lbl ? ' · ' + lbl : ''}</div>
       </div>
-      <button onclick="doneTaskReminder(${idx})" aria-label="Done" title="Done${tr.rec.remindRepeat ? ' — ' + _repeatBackWhen(tr.rec.remindRepeat) : ''}" style="background:none;border:none;color:#30d158;font-size:20px;font-weight:700;cursor:pointer;padding:2px 6px;flex-shrink:0;">✓</button>
+      <button onclick="doneTaskReminder(${idx})" aria-label="Done" title="Done${tr.rec.remindRepeat ? ' — ' + _repeatBackWhen(tr.rec.remindRepeat) : ''}" style="background:none;border:none;color:var(--green);font-size:20px;font-weight:700;cursor:pointer;padding:2px 6px;flex-shrink:0;">✓</button>
       <button onclick="dismissTaskReminder(${idx})" aria-label="Dismiss" style="background:none;border:none;color:var(--subtext);font-size:20px;cursor:pointer;padding:2px 6px;flex-shrink:0;">✕</button>
     </div>`;
   }).join('');
@@ -20775,14 +20787,14 @@ function renderMoveTasks() {
   const rows = _subtaskItems.map((t, i) => {
     const on = _moveSel.has(t);
     const mv = moves[_taskMoveKey(_moveSrcJob, t)];
-    const fromTag = (mv && mv.from) ? `<div style="font-size:11px;color:#5ac8fa;margin-top:2px;">↩ came from ${_escHtml(mv.from)}</div>` : '';
+    const fromTag = (mv && mv.from) ? `<div style="font-size:11px;color:var(--blue);margin-top:2px;">↩ came from ${_escHtml(mv.from)}</div>` : '';
     return `<div onclick="toggleMoveSel(${i})" style="display:flex;align-items:flex-start;gap:10px;padding:11px 2px;border-bottom:1px solid var(--border);cursor:pointer;">
-      <span style="width:22px;height:22px;border-radius:6px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;${on ? 'background:var(--blue);color:#fff;' : 'border:1.5px solid var(--border);'}">${on ? '✓' : ''}</span>
+      <span style="width:22px;height:22px;border-radius:6px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;${on ? 'background:var(--blue-fill);color:#fff;' : 'border:1.5px solid var(--border);'}">${on ? '✓' : ''}</span>
       <div style="flex:1;min-width:0;"><div style="font-size:15px;color:var(--text);line-height:1.35;">${_escHtml(t)}</div>${fromTag}</div>
     </div>`;
   }).join('');
   const n = _moveSel.size;
-  const footer = `<button onclick="_moveGoDest()" ${n ? '' : 'disabled'} style="width:100%;margin-top:14px;padding:13px;border:none;border-radius:12px;background:${n ? 'var(--blue)' : 'var(--border)'};color:#fff;font-size:15px;font-weight:700;cursor:${n ? 'pointer' : 'default'};">${n ? 'Move ' + n + ' to another job →' : 'Tick the tasks to move'}</button>`;
+  const footer = `<button onclick="_moveGoDest()" ${n ? '' : 'disabled'} style="width:100%;margin-top:14px;padding:13px;border:none;border-radius:12px;background:${n ? 'var(--blue-fill)' : 'var(--border)'};color:#fff;font-size:15px;font-weight:700;cursor:${n ? 'pointer' : 'default'};">${n ? 'Move ' + n + ' to another job →' : 'Tick the tasks to move'}</button>`;
   document.getElementById('move-tasks-foot').innerHTML = footer;
   document.getElementById('move-tasks-body').innerHTML =
     `<div style="font-size:12px;color:var(--subtext);padding:2px 2px 10px;line-height:1.45;">Select tasks to move out of <b>${_escHtml(_moveSrcJob)}</b>, then choose where they go. Their steps, timing history, reminder and lap type go with them.</div>` + rows;
@@ -21069,7 +21081,7 @@ function renderTodosOverview() {
   if (titleEl) titleEl.textContent = '📌 To-dos' + (all.length ? ' · ' + all.length : '');
   const cleared = getClearedTodos().slice().sort((a, b) => new Date(b.clearedAt || 0) - new Date(a.clearedAt || 0));
   const rows = _todoFilter === 'stale' ? stale : _todoFilter === 'cleared' ? [] : all;
-  const chip = (f, label) => `<button onclick="setTodoFilter('${f}')" style="background:${_todoFilter === f ? 'var(--blue)' : 'var(--bg)'};color:${_todoFilter === f ? '#fff' : 'var(--text)'};border:1px solid var(--border);border-radius:16px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">${label}</button>`;
+  const chip = (f, label) => `<button onclick="setTodoFilter('${f}')" style="background:${_todoFilter === f ? 'var(--blue-fill)' : 'var(--bg)'};color:${_todoFilter === f ? '#fff' : 'var(--text)'};border:1px solid var(--border);border-radius:16px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">${label}</button>`;
   const head = `<div style="display:flex;align-items:center;gap:8px;padding:2px 0 10px;overflow-x:auto;">
       ${chip('all', 'All · ' + all.length)}${chip('stale', 'Over ' + _TODO_STALE_DAYS + ' days · ' + stale.length)}${cleared.length ? chip('cleared', '🗃 Cleared · ' + cleared.length) : ''}
     </div>
@@ -21114,7 +21126,7 @@ function renderRemindersOverview() {
   const nDue = _remRows.filter(r => _isReminderDue(r.rec)).length;
   const nOff = _remRows.filter(r => !_remEnabled(r.rec)).length;
   document.getElementById('reminders-overview-title').textContent = '🔔 Reminders' + (_remRows.length ? ' · ' + _remRows.length : '');
-  const chip = (f, label) => `<button onclick="setRemFilter('${f}')" style="background:${_remFilter === f ? 'var(--blue)' : 'var(--bg)'};color:${_remFilter === f ? '#fff' : 'var(--text)'};border:1px solid var(--border);border-radius:16px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">${label}</button>`;
+  const chip = (f, label) => `<button onclick="setRemFilter('${f}')" style="background:${_remFilter === f ? 'var(--blue-fill)' : 'var(--bg)'};color:${_remFilter === f ? '#fff' : 'var(--text)'};border:1px solid var(--border);border-radius:16px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;">${label}</button>`;
   const header = `<div style="display:flex;align-items:center;gap:8px;padding:2px 0 12px;overflow-x:auto;">
       ${chip('all', 'All · ' + _remRows.length)}${chip('due', 'Due · ' + nDue)}${chip('off', 'Off · ' + nOff)}
       <span style="flex:1;"></span>
@@ -21316,7 +21328,7 @@ function setInboxAssignSort(mode) {
 function _syncInboxAssignSortButtons() {
   const r = document.getElementById('ia-sort-recent'), u = document.getElementById('ia-sort-used');
   if (!r || !u) return;
-  const on = b => { b.style.background = 'var(--blue)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
+  const on = b => { b.style.background = 'var(--blue-fill)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
   const off = b => { b.style.background = 'var(--card)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)'; };
   (_assignTaskSort === 'recent' ? on : off)(r);
   (_assignTaskSort === 'used' ? on : off)(u);
@@ -21694,11 +21706,11 @@ function renderStepsScopeBar() {
   const others = jobsUsingTask(_stepsEditingItem).filter(j => j !== _stepsJob);
   if (_stepsScope === 'job') {
     bar.innerHTML = `<span style="color:var(--text);">📍 Only in ${_escHtml(_stepsJob || 'this job')}</span>`
-      + `<span onclick="stepsUseShared()" style="color:#5ac8fa;cursor:pointer;margin-left:auto;">Use shared instead</span>`;
+      + `<span onclick="stepsUseShared()" style="color:var(--blue);cursor:pointer;margin-left:auto;">Use shared instead</span>`;
     bar.style.display = 'flex';
   } else if (others.length) {
     bar.innerHTML = `<span style="color:var(--text);">🔗 Shared with ${others.length} other job${others.length === 1 ? '' : 's'}</span>`
-      + (_stepsJob ? `<span onclick="openStepsScopePrompt()" style="color:#5ac8fa;cursor:pointer;margin-left:auto;">Change</span>` : '');
+      + (_stepsJob ? `<span onclick="openStepsScopePrompt()" style="color:var(--blue);cursor:pointer;margin-left:auto;">Change</span>` : '');
     bar.style.display = 'flex';
   } else {
     bar.style.display = 'none';
@@ -22011,11 +22023,11 @@ function renderGuideScopeBar() {
     const total = jobsUsingTask(task).length;
     const out = total - _guideSubset.size;
     bar.innerHTML = `<span style="color:var(--text);">🔗 ${_guideSubset.size} of ${total} jobs · ${out} left out</span>`
-      + (_guideReadOnly ? '' : `<span onclick="openGuideScopePrompt()" style="color:#5ac8fa;cursor:pointer;margin-left:auto;">Change</span>`);
+      + (_guideReadOnly ? '' : `<span onclick="openGuideScopePrompt()" style="color:var(--blue);cursor:pointer;margin-left:auto;">Change</span>`);
     bar.style.display = 'flex';
   } else if (_guideScope === 'job') {
     bar.innerHTML = `<span style="color:var(--text);">📍 Only in ${_escHtml(_guideJob || 'this job')}</span>`
-      + (_guideReadOnly ? '' : `<span onclick="guideUseShared()" style="color:#5ac8fa;cursor:pointer;margin-left:auto;">Use shared instead</span>`);
+      + (_guideReadOnly ? '' : `<span onclick="guideUseShared()" style="color:var(--blue);cursor:pointer;margin-left:auto;">Use shared instead</span>`);
     bar.style.display = 'flex';
   } else if (others.length) {
     // Count only jobs that actually INHERIT this record. A job holding its own
@@ -22025,7 +22037,7 @@ function renderGuideScopeBar() {
     const blocked = others.filter(j => forks[j] && Object.prototype.hasOwnProperty.call(forks[j], task)).length;
     const inh = others.length - blocked;
     bar.innerHTML = `<span style="color:var(--text);">🔗 Shared with ${inh} other job${inh === 1 ? '' : 's'}${blocked ? ` · ${blocked} left out` : ''}</span>`
-      + ((_guideJob && !_guideReadOnly) ? `<span onclick="openGuideScopePrompt()" style="color:#5ac8fa;cursor:pointer;margin-left:auto;">Change</span>` : '');
+      + ((_guideJob && !_guideReadOnly) ? `<span onclick="openGuideScopePrompt()" style="color:var(--blue);cursor:pointer;margin-left:auto;">Change</span>` : '');
     bar.style.display = 'flex';
   } else {
     bar.style.display = 'none';
@@ -22162,7 +22174,7 @@ function renderGuideStepList(readOnly) {
     <div id="gsrow-${i}" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
       ${readOnly ? '' : `<div style="color:var(--subtext);font-size:22px;padding:0 2px;user-select:none;-webkit-user-select:none;cursor:grab;"
         ontouchstart="gsTouchStart(event,${i})">≡</div>`}
-      <div style="width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i + 1}</div>
+      <div style="width:26px;height:26px;border-radius:50%;background:var(--blue-fill);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${i + 1}</div>
       ${readOnly
         ? `<span style="flex:1;font-size:15px;color:var(--text);line-height:1.4;">${s}</span>`
         : `<textarea autocomplete="on" autocorrect="on" autocapitalize="sentences" spellcheck="true"
@@ -22510,7 +22522,7 @@ function _cbJobsHtml() {
   }).join('');
 }
 function _cbRow(onclick, on, label, sub) {
-  const tick = `<span style="width:22px;height:22px;border-radius:6px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;${on ? 'background:var(--blue);color:#fff;' : 'border:1.5px solid var(--border);'}">${on ? '✓' : ''}</span>`;
+  const tick = `<span style="width:22px;height:22px;border-radius:6px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;${on ? 'background:var(--blue-fill);color:#fff;' : 'border:1.5px solid var(--border);'}">${on ? '✓' : ''}</span>`;
   return `<div onclick="${onclick}" style="display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--border);cursor:pointer;">${tick}<span style="flex:1;min-width:0;font-size:15px;color:var(--text);overflow-wrap:anywhere;">${label}${sub ? `<span style="font-size:12px;color:var(--subtext);"> · ${sub}</span>` : ''}</span></div>`;
 }
 function _cbRender(keepScroll) {
@@ -22525,7 +22537,7 @@ function _cbRender(keepScroll) {
   html += rec.order.filter(bn => _subtaskItems.some(t => rec.items[t] === bn) && (!_cb.batch || bn === _cb.batch)).map(bn => {
     const n = _subtaskItems.filter(t => rec.items[t] === bn).length;
     const on = bn === _cb.batch;
-    return `<div onclick="${on ? '_cbChangeBatch()' : `_cbPickBatch(decodeURIComponent('${_encArg(bn)}'))`}" style="display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:6px;border-radius:10px;cursor:pointer;${on ? 'background:rgba(10,132,255,0.12);border:1.5px solid var(--blue);' : 'border:1px solid var(--border);'}"><span style="flex:1;font-size:15px;font-weight:${on ? 700 : 500};color:var(--text);">▣ ${_escTxt(bn)}</span><span style="font-size:12px;color:var(--subtext);">${n} task${n === 1 ? '' : 's'}</span>${on ? '<span style="font-size:13px;font-weight:600;color:var(--blue);">Change</span>' : ''}</div>`;
+    return `<div onclick="${on ? '_cbChangeBatch()' : `_cbPickBatch(decodeURIComponent('${_encArg(bn)}'))`}" style="display:flex;align-items:center;gap:10px;padding:11px 12px;margin-bottom:6px;border-radius:10px;cursor:pointer;${on ? 'background:rgba(37,100,235,0.12);border:1.5px solid var(--blue);' : 'border:1px solid var(--border);'}"><span style="flex:1;font-size:15px;font-weight:${on ? 700 : 500};color:var(--text);">▣ ${_escTxt(bn)}</span><span style="font-size:12px;color:var(--subtext);">${n} task${n === 1 ? '' : 's'}</span>${on ? '<span style="font-size:13px;font-weight:600;color:var(--blue);">Change</span>' : ''}</div>`;
   }).join('');
   if (_cb.batch) {
     const members = _subtaskItems.filter(t => rec.items[t] === _cb.batch);
@@ -22932,7 +22944,7 @@ function _dirPaintSel(task) {
     if (_dirTaskOfRow(row) !== task) return;
     const dot = row.querySelector('.dir-sel-dot'); if (!dot) return;
     const on = _dirSel.has(task);
-    dot.style.background = on ? 'var(--blue)' : 'none';
+    dot.style.background = on ? 'var(--blue-fill)' : 'none';
     dot.style.border = '2px solid ' + (on ? 'var(--blue)' : 'var(--subtext)');
     dot.style.color = on ? '#fff' : 'transparent';
   });
@@ -23134,7 +23146,7 @@ async function shareJobStart() {
     // ⭐ Lincoln, 18 Oct 2026: "you should be able to just copy the code and paste
     // the code." Copy (just the 7 letters) is the main button now; sending the
     // whole message is the second choice.
-    + '<button onclick="shareJobCopy()" style="' + _shareBtn + 'background:var(--blue);color:#fff;margin-bottom:10px;">Copy the code</button>'
+    + '<button onclick="shareJobCopy()" style="' + _shareBtn + 'background:var(--blue-fill);color:#fff;margin-bottom:10px;">Copy the code</button>'
     + '<button onclick="shareJobSend()" style="' + _shareBtn + 'background:none;border:1px solid var(--border);color:var(--text);">Send it in a message</button>');
 }
 function shareJobCopy() {
@@ -23161,7 +23173,7 @@ function sharedJobAddStart() {
   }
   _shareBody(
     '<div class="settings-note" style="margin:6px 0 12px;">Copy the code you were sent, then tap Paste. You get your own copy of the job, with its tasks, steps and guides.</div>'
-    + '<button onclick="sharedJobPaste()" style="' + _shareBtn + 'background:var(--blue);color:#fff;margin-bottom:12px;">Paste the code</button>'
+    + '<button onclick="sharedJobPaste()" style="' + _shareBtn + 'background:var(--blue-fill);color:#fff;margin-bottom:12px;">Paste the code</button>'
     + '<input id="shared-job-input" type="text" placeholder="or type it: ABC-2DEF" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" oninput="sharedJobInputChanged(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();sharedJobFetch();}" style="width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace;font-size:26px;font-weight:700;letter-spacing:3px;text-align:center;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);margin-bottom:12px;text-transform:uppercase;">'
     + '<div id="shared-job-msg" style="font-size:13px;color:var(--red);min-height:18px;margin-bottom:8px;"></div>'
     + '<button onclick="sharedJobFetch()" style="' + _shareBtn + 'background:none;border:1px solid var(--border);color:var(--text);">Find the job</button>');
@@ -23247,9 +23259,9 @@ function _sharedPreview() {
     + (p.tasks.length > 5 ? '<div style="font-size:12px;color:var(--subtext);padding:6px 0 0;">and ' + (p.tasks.length - 5) + ' more</div>' : '');
   const btns = have
     ? '<div class="settings-note" style="margin:12px 0 10px;">You already have a job called <b>' + _escHtml(name) + '</b>. Replacing swaps its tasks, batches, steps and guides for the shared version. Your timesheets and your own learned times are kept either way.</div>'
-      + '<button onclick="sharedJobApply(\'both\')" style="' + _shareBtn + 'background:var(--blue);color:#fff;margin-bottom:10px;">Keep both</button>'
+      + '<button onclick="sharedJobApply(\'both\')" style="' + _shareBtn + 'background:var(--blue-fill);color:#fff;margin-bottom:10px;">Keep both</button>'
       + '<button onclick="sharedJobApply(\'replace\')" style="' + _shareBtn + 'background:none;border:1px solid var(--red);color:var(--red);">Replace mine</button>'
-    : '<button onclick="sharedJobApply(\'add\')" style="' + _shareBtn + 'background:var(--blue);color:#fff;margin-top:14px;">Add to my jobs</button>';
+    : '<button onclick="sharedJobApply(\'add\')" style="' + _shareBtn + 'background:var(--blue-fill);color:#fff;margin-top:14px;">Add to my jobs</button>';
   _shareBody(
     '<div style="font-size:20px;font-weight:700;color:var(--text);line-height:1.25;">' + _escHtml(name) + '</div>'
     + '<div style="font-size:13px;color:var(--subtext);margin:3px 0 10px;">' + (p.from ? 'from ' + _escHtml(p.from) + ' \u00b7 ' : '') + _escHtml(bits.join(' \u00b7 ')) + '</div>'
@@ -23722,7 +23734,7 @@ function updateRobotBadge() {
   if (n > 0) {
     if (!b) {
       b = document.createElement('span'); b.id = 'more-robot-badge';
-      b.style.cssText = 'position:absolute;top:10px;right:calc(50% - 18px);cursor:pointer;min-width:22px;height:18px;padding:0 5px;border-radius:9px;background:#30d158;color:#05070c;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:2px;';
+      b.style.cssText = 'position:absolute;top:10px;right:calc(50% - 18px);cursor:pointer;min-width:22px;height:18px;padding:0 5px;border-radius:9px;background:#84eeac;color:#041737;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:2px;';
       b.onclick = function (e) { e.stopPropagation(); moreMenuGo('robots'); };   // tap the badge → straight to Robots, skip the More menu
       tab.style.position = 'relative'; tab.appendChild(b);
     }
@@ -23811,8 +23823,8 @@ function renderRobotsScreen() {
         <div style="font-size:13px;color:var(--subtext);">${_escHtml(r.activity)}</div>
         <div style="font-size:12px;color:var(--subtext);margin-top:3px;">▶ ${formatTimeAmPm(_agHM(new Date(r.startMs)))}</div>
         <div style="display:flex;gap:6px;margin-top:6px;">
-          <span onclick="editAgentRunStart('${r.runId}')" style="background:rgba(90,200,250,0.14);border:1px solid rgba(90,200,250,0.35);color:var(--blue);border-radius:13px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;">Start earlier</span>
-          <span onclick="stopAgentRunEarlier('${r.runId}')" style="background:rgba(90,200,250,0.14);border:1px solid rgba(90,200,250,0.35);color:var(--blue);border-radius:13px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;">Stop earlier</span>
+          <span onclick="editAgentRunStart('${r.runId}')" style="background:rgba(124,162,243,0.14);border:1px solid rgba(124,162,243,0.35);color:var(--blue);border-radius:13px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;">Start earlier</span>
+          <span onclick="stopAgentRunEarlier('${r.runId}')" style="background:rgba(124,162,243,0.14);border:1px solid rgba(124,162,243,0.35);color:var(--blue);border-radius:13px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;">Stop earlier</span>
         </div>
       </div>
       <span class="robot-elapsed" data-start="${r.startMs}" style="font-size:16px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;flex-shrink:0;">${_agElapsed(Date.now() - r.startMs)}</span>
@@ -23999,7 +24011,7 @@ function setTeamEnabled(on) {
   if (rs) rs.style.display = on ? '' : 'none';
   const tt = document.getElementById('team-toggle-thumb'), tk = document.getElementById('team-toggle-track');
   if (tt) tt.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
-  if (tk) tk.style.background = on ? '#34C759' : '#E5E5EA';
+  if (tk) tk.style.background = on ? 'var(--green-fill)' : '#E5E5EA';
   if (document.getElementById('screen-planner').classList.contains('active')) renderPlannerScreen();
 }
 function setRole(role) {
@@ -24096,7 +24108,7 @@ function renderTeamUI() {
         + pending.map(i => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border);">
         <div style="flex:1;min-width:0;">
           <div style="font-size:14px;color:var(--text);">${_escHtml(i.name || 'Invite')} <span style="color:var(--subtext);">— hasn't joined yet</span></div>
-          <div style="font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:1px;color:#5ac8fa;">${_escHtml(i.code)}</div>
+          <div style="font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:1px;color:var(--blue);">${_escHtml(i.code)}</div>
           <div style="font-size:12px;color:var(--subtext);margin-top:2px;">Read this code to them — they enter it on their own phone.</div>
         </div>
         <span onclick="revokeInvite('${_escHtml(i.code)}')" style="color:var(--red);font-size:13px;cursor:pointer;flex-shrink:0;">Revoke</span>
@@ -24134,7 +24146,7 @@ function initTeamUI() {
   const cb = document.getElementById('team-toggle'); if (cb) cb.checked = on;
   const tt = document.getElementById('team-toggle-thumb'), tk = document.getElementById('team-toggle-track');
   if (tt) tt.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
-  if (tk) tk.style.background = on ? '#34C759' : '#E5E5EA';
+  if (tk) tk.style.background = on ? 'var(--green-fill)' : '#E5E5EA';
   const rs = document.getElementById('settings-role-section'); if (rs) rs.style.display = on ? '' : 'none';
 }
 function applyRoleUI() {
@@ -24734,7 +24746,7 @@ const PLANNER_START_HOUR = 0; // midnight
 const PLANNER_END_HOUR = 24; // full 24-hour day
 
 const PLANNER_COLORS = [
-  '#007AFF','#34C759','#FF9500','#AF52DE','#FF2D55','#5AC8FA','#FFCC00','#FF6B35'
+  '#2564eb','#34C759','#FF9500','#AF52DE','#FF2D55','#5AC8FA','#FFCC00','#FF6B35'
 ];
 
 function _plannerToneIdx(task) {
@@ -24762,7 +24774,7 @@ function renderPlannerViewSwitch() {
     const on = _plannerView === key;
     return `<button onclick="switchPlannerView(decodeURIComponent('${_encArg(key)}'))"
       style="flex:0 0 auto;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;
-             border:1px solid ${on ? 'var(--blue)' : 'var(--border)'};background:${on ? 'var(--blue)' : 'var(--card)'};color:${on ? '#fff' : 'var(--text)'};">
+             border:1px solid ${on ? 'var(--blue)' : 'var(--border)'};background:${on ? 'var(--blue-fill)' : 'var(--card)'};color:${on ? '#fff' : 'var(--text)'};">
       ${_escHtml(label)}${sub ? `<span style="opacity:.7;font-weight:400;"> ${_escHtml(sub)}</span>` : ''}</button>`;
   };
   const parts = [chip('me', 'My Day', '')];
@@ -26008,7 +26020,7 @@ function renderPlannerScreen() {
     if (btn) {
       if (ethanDayHasUnsentChanges(_plannerView)) {
         btn.textContent = '📤 Send ' + who + '’s Day — unsent changes';
-        btn.style.background = 'var(--green)'; btn.style.opacity = '1';
+        btn.style.background = 'var(--green-fill)'; btn.style.opacity = '1';
       } else {
         btn.textContent = '✓ ' + who + '’s Day sent — up to date';
         btn.style.background = 'var(--subtext)'; btn.style.opacity = '0.8';
@@ -26722,7 +26734,7 @@ function setPlannerTaskSort(mode) {
 function _syncPlannerSortButtons() {
   const r = document.getElementById('pa-sort-recent'), u = document.getElementById('pa-sort-used');
   if (!r || !u) return;
-  const on = b => { b.style.background = 'var(--blue)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
+  const on = b => { b.style.background = 'var(--blue-fill)'; b.style.color = '#fff'; b.style.borderColor = 'var(--blue)'; };
   const off = b => { b.style.background = 'var(--card)'; b.style.color = 'var(--text)'; b.style.borderColor = 'var(--border)'; };
   (_plannerTaskSort === 'recent' ? on : off)(r);
   (_plannerTaskSort === 'used' ? on : off)(u);
@@ -26750,7 +26762,7 @@ function renderPlannerTaskList() {
     const equipHtml = matchEquip.map(e => `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">🔧 ${highlightMatch(e, query)}</div>`).join('');
     const subsHtml = matchSubs.map(s => `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">☑️ ${highlightMatch(s, query)}</div>`).join('');
     return `<div onclick="selectPlannerTask(decodeURIComponent('${_encArg(r.task)}'))"
-      style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:${isSelected ? 'rgba(0,122,255,0.08)' : 'transparent'};">
+      style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:${isSelected ? 'rgba(37,100,235,0.08)' : 'transparent'};">
       <div style="min-width:0;">
         <div style="font-size:15px;color:var(--text);">${query ? highlightMatch(r.task, query) : r.task}</div>
         <div style="font-size:12px;color:var(--subtext);">${[featureHidden('area') ? '' : (r.group || ''), avgStr.replace(/^ · /, '')].filter(Boolean).join(' · ')}${_autoRhythmHtml(autoMap[r.task])}</div>
@@ -28622,7 +28634,7 @@ function _rsRender() {
     if (r.brk) {
       const bk = _rsBrkKey(r.id);
       const onBreakNow = !planning && clockState && clockState.onBreak && clockState.brkActiveId === r.id;
-      const actual = r.isDone && isFinite(r.actualMins) ? `<span style="font-size:11px;font-weight:700;color:#30d158;">✓ ${fmtMin(r.actualMins)}</span>` : '';
+      const actual = r.isDone && isFinite(r.actualMins) ? `<span style="font-size:11px;font-weight:700;color:var(--green);">✓ ${fmtMin(r.actualMins)}</span>` : '';
       // The same NOW pill the active task carries, so "where am I" reads the same way
       // whether you're working or having a cuppa. Amber rather than blue: it is the
       // break's own colour, and blue everywhere else means a task is running.
@@ -28672,7 +28684,7 @@ function _rsRender() {
       : (r.isDone ? `${_stTicked} of ${_nIn} done` : `${_nIn - _stTicked} of ${_nIn} left`));
     // 🪜 v548 (Lincoln, 2 Dec 2026): picked steps say what they cost, right on the count.
     const _stWords = _stWords0 + ((_rPk && !r.isDone && r.mins > 0) ? ` · ~${fmtMin(r.mins)}` : '');
-    const lap = r.lapTotal > 1 ? `<span style="font-size:11px;font-weight:700;color:#30d158;flex-shrink:0;">🔁 ${r.lapIdx}/${r.lapTotal}</span>` : '';
+    const lap = r.lapTotal > 1 ? `<span style="font-size:11px;font-weight:700;color:var(--green);flex-shrink:0;">🔁 ${r.lapIdx}/${r.lapTotal}</span>` : '';
     // ▣ the batch this task sits in — the run sheet flattens batches away, so
     // without this you lose which part of the job you're in.
     const bName = (_bRec && _bRec.items && _bRec.items[r.t] && _bRec.order.includes(_bRec.items[r.t])) ? _bRec.items[r.t] : null;
@@ -28700,9 +28712,9 @@ function _rsRender() {
     // swipe landed and the task before it kept its time.
     const _isQuick = r.isDone && ctx.kind === 'clock' && _rsTickIsQuick(r);
     const actualChip = _isQuick
-      ? `<span style="font-size:11px;font-weight:700;color:#30d158;flex-shrink:0;" title="quick tick: only its own seconds, nothing shared with the task before">✓ ${fmtMin(_actual || 0)} quick</span>`
+      ? `<span style="font-size:11px;font-weight:700;color:var(--green);flex-shrink:0;" title="quick tick: only its own seconds, nothing shared with the task before">✓ ${fmtMin(_actual || 0)} quick</span>`
       : ((isFinite(_actual) && _actual > 0)
-      ? `<span style="font-size:11px;font-weight:700;color:#30d158;flex-shrink:0;" title="actual time for this one, breaks already taken out">✓ ${fmtMin(_actual)}</span>` : '');
+      ? `<span style="font-size:11px;font-weight:700;color:var(--green);flex-shrink:0;" title="actual time for this one, breaks already taken out">✓ ${fmtMin(_actual)}</span>` : '');
     const _enc = encodeURIComponent(r.t).replace(/'/g, '%27');
     // ⚠️ While a row is being placed the whole sheet is a placement surface, so
     // tap-to-tick has to stand down. Otherwise the tap that means "put it here"
@@ -29241,7 +29253,7 @@ function _rsDragMove2(e) {
     _rsTouch.row.style.transition = 'none';
     _rsTouch.row.style.transform = 'translateX(' + Math.max(rawDx, -90) + 'px)';
     _rsTouch.row.style.borderRadius = '8px';
-    _rsTouch.row.style.boxShadow = '0 0 0 2px ' + (_park ? (rawDx < -48 ? 'rgba(52,120,246,0.95)' : 'rgba(52,120,246,0.35)')
+    _rsTouch.row.style.boxShadow = '0 0 0 2px ' + (_park ? (rawDx < -48 ? 'rgba(37,100,235,0.95)' : 'rgba(37,100,235,0.35)')
       : (rawDx < -48 ? 'rgba(48,209,88,0.95)' : 'rgba(48,209,88,0.35)'));
   }
 }
@@ -29312,7 +29324,7 @@ function _rsMoveClear() { _rsMoveKey = null; _rsMoveSet = []; }
 function _rsHeldBadge(key) {
   const i = _rsMoveSet.indexOf(key);
   if (i < 0 || _rsMoveSet.length < 2) return '';
-  return `<span style="width:22px;height:22px;border-radius:11px;flex-shrink:0;background:#0a84ff;color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">${i + 1}</span>`;
+  return `<span style="width:22px;height:22px;border-radius:11px;flex-shrink:0;background:var(--blue-fill);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;">${i + 1}</span>`;
 }
 // 📍 THE DROP POINT (v430). Lincoln, 26 Oct 2026: he finds where tasks should go, scrolls
 // away to find the tasks to move, then cannot find the spot again. Tap that row first:
@@ -30346,7 +30358,7 @@ function openPlannerDetail(planId) {
           return `${_hd}<div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:7px;">
           <span style="margin-top:2px;flex-shrink:0;"><span class="rsi rsi-go${clFlags[s] ? '' : ' off'}"></span></span>
           <div style="min-width:0;flex:1;${clFlags[s] ? '' : 'opacity:0.45;'}">
-          <span style="font-size:14px;color:var(--text);">${s}${_laps > 1 ? ` <span style="font-size:12px;font-weight:700;color:#30d158;">🔁×${_laps}</span>` : ''}</span>${_ldLine}</div>
+          <span style="font-size:14px;color:var(--text);">${s}${_laps > 1 ? ` <span style="font-size:12px;font-weight:700;color:var(--green);">🔁×${_laps}</span>` : ''}</span>${_ldLine}</div>
         </div>`; }).join('')}
       </div>`
     : '';
@@ -30553,7 +30565,7 @@ function _plannerSearchRender() {
   list.innerHTML = _count + _psResults.map((r, i) => `<div onclick="_plannerSearchOpen(${i})" style="display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer;">
       <div style="flex:1;min-width:0;"><div style="font-size:15px;font-weight:600;color:var(--text);overflow-wrap:anywhere;">${r.done ? '<span style="color:var(--green);">✓</span> ' : ''}${_escHtml(r.task)}</div>
         <div style="font-size:12px;color:var(--subtext);margin-top:2px;">${_escHtml(r.sub)}</div>${r.matched ? `<div style="font-size:12px;color:var(--blue);margin-top:2px;overflow-wrap:anywhere;">Task: ${_escHtml(r.matched)}</div>` : ''}</div>
-      <span onclick="event.stopPropagation();_plannerSearchCopy(${i})" style="flex-shrink:0;height:30px;display:inline-flex;align-items:center;padding:0 14px;border-radius:15px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Copy</span>
+      <span onclick="event.stopPropagation();_plannerSearchCopy(${i})" style="flex-shrink:0;height:30px;display:inline-flex;align-items:center;padding:0 14px;border-radius:15px;background:var(--blue-fill);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">Copy</span>
     </div>`).join('') + (out.length > 50 ? `<div style="padding:12px 2px;font-size:12px;color:var(--subtext);">Showing the 50 most recent of ${out.length}. Type more of the name, or part of a task, to narrow it down.</div>` : '');
 }
 // Load the result into the same three slots a detail sheet fills, so Copy and the detail's
