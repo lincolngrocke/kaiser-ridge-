@@ -88,6 +88,11 @@
   /* ── SCREENS ── */
   .screen { display: none; flex-direction: column; height: 100vh; height: 100dvh; padding-top: env(safe-area-inset-top); padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom)); }
   .screen.active { display: flex; }
+  /* v569: while the job-list bar is up (updateSyncHoldBar), every screen and the welcome
+     screens start BELOW it, so it never sits over a heading. Lincoln, 3 Dec 2026: "make
+     sure it doesn't hide anything important". --gw-topbar already includes the notch. */
+  body.gw-topbar .screen { padding-top: var(--gw-topbar); }
+  body.gw-topbar #gwo-root { padding-top: calc(var(--gw-topbar) + 10px) !important; }
 
   /* ── HEADER ── */
   .header {
@@ -4044,7 +4049,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.568';
+const APP_VERSION = '2026-06-21.569';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -4236,6 +4241,7 @@ async function signOut() {
   try { await _sb('/auth/v1/logout', { method: 'POST' }); } catch (e) {}
   _auth = null; _org = null; _authSave();
   applyRoleUI(); renderAccountUI();
+  try { updateSyncHoldBar(); } catch (e) {}   // v569: the question belongs to the account just left
   showToast('Signed out — your data stays on this device');
 }
 
@@ -13513,6 +13519,217 @@ async function _syncCatchUp() {
   return { applied };
 }
 
+// ── 🧳 A SMALL JOB LIST MUST NEVER REPLACE A BIG ONE (v569) ─────────────────
+// Lincoln, 3 Dec 2026, planning the move to the iPhone app: "a fresh or nearly empty
+// copy can never overwrite a fuller job list in the account when it signs in, for me,
+// Ethan and testers."
+//
+// Why it could: every save queues to the account even while signed out, and a push
+// is a whole-value upsert. So a fresh copy (the iPhone app after its welcome screens,
+// one job) that signs in sends its one-job list over the account's fifty, and every
+// copy with "apply changes" on (Lincoln's and Ethan's web apps since Sep) takes it.
+// Timesheets were never at risk: they travel by record and only add in.
+//
+// Two locks, one rule. The rule is the backup alarm's: "it had a lot and now has under
+// half". A list of under 5 jobs can never trip it, so a new person is never asked.
+//   1. SENDING (_syncFirstContact). The first time a copy talks to an account it reads
+//      the account's job list before sending anything. If the account has 5+ jobs and
+//      this copy under half as many, the job library is HELD (nothing of it goes up or
+//      comes down) and the person is asked: bring the account's jobs here, or keep this
+//      phone's and replace the account's.
+//   2. RECEIVING (_syncShrinkCheck). A copy that applies changes reads the whole pull
+//      first. If the job list in it would leave this copy with under half of its 5+
+//      jobs, none of the job library in that pull is applied; this copy's own goes back
+//      up so the account is whole again, and a bar offers the smaller list for a real
+//      clear-out. ⚠️ Cost, named: anything else in the library that changed on another
+//      device in that same pull is held back too. Rare, and kept on that device.
+const KR_SYNC_SEEN = 'kr_sync_org_seen';    // org id this copy has compared job lists with
+const KR_SYNC_HOLD = 'kr_sync_hold';        // { org, account, phone, at }: held, asking
+const KR_SYNC_SHRINK = 'kr_sync_shrink';    // { org, phone, came, at, rows }: refused, asking
+function _jobCount(raw) {
+  try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v.filter(r => r && r.task).length : 0; }
+  catch (e) { return 0; }
+}
+function _jobsFell(had, now) { return (had || 0) >= 5 && (now || 0) < (had || 0) / 2; }
+function _syncHold() { const h = _syncRead(KR_SYNC_HOLD, 'null'); const o = currentOrg(); return (h && o && h.org === o.id) ? h : null; }
+function _syncHeld() { return !!_syncHold(); }
+function _syncShrink() { const s = _syncRead(KR_SYNC_SHRINK, 'null'); const o = currentOrg(); return (s && o && s.org === o.id) ? s : null; }
+function _syncLibKey(k) { return KR_SYNC_KEYS.indexOf(k) >= 0; }
+
+// True when the library may sync this round. False only when the account could not be
+// read: then nothing of the library moves, and the look happens again next time.
+async function _syncFirstContact() {
+  const org = currentOrg();
+  if (!org || !org.id) return false;
+  if (localStorage.getItem(KR_SYNC_SEEN) === org.id) return true;
+  if (_syncHeld()) return true;                 // already asking; the caller skips the library
+  const rows = await _sb('/rest/v1/kv?select=key,value&org_id=eq.' + encodeURIComponent(org.id) + '&key=eq.kr_directory');
+  if (rows === null) return false;
+  const r = rows[0];
+  const account = (r && typeof r.value === 'string') ? _jobCount(r.value) : 0;
+  const phone = _jobCount(_storeGet('kr_directory'));
+  if (_jobsFell(account, phone)) {
+    _syncWrite(KR_SYNC_HOLD, { org: org.id, account, phone, at: new Date().toISOString() });
+    updateSyncHoldBar();
+    return true;
+  }
+  try { _safeSetItem(KR_SYNC_SEEN, org.id); } catch (e) {}
+  return true;
+}
+
+// "Bring my jobs here": this copy takes the account's job library, all of it, once,
+// whatever the apply switch says. What this copy had queued for the library is
+// dropped (it was a near-empty copy's), so it can never go up afterwards.
+// Planned days and timesheets are not touched.
+async function syncHoldBring() {
+  const org = currentOrg(), h = _syncHold();
+  if (!org || !h) return;
+  const rows = await _sb('/rest/v1/kv?select=key,value&org_id=eq.' + encodeURIComponent(org.id) + '&limit=' + _SYNC_PAGE);
+  if (rows === null) { showToast(_sbFailWords()); return; }
+  _syncApplying = true;
+  try {
+    rows.forEach(r => {
+      if (!_syncLibKey(r.key)) return;
+      const tomb = r.value && typeof r.value === 'object' && r.value.__deleted;
+      if (tomb) { if (_storeGet(r.key) !== null) _storeRemove(r.key); }
+      else if (typeof r.value === 'string' && _storeGet(r.key) !== r.value) _storeSet(r.key, r.value);
+    });
+  } finally { _syncApplying = false; }
+  const q = _syncOutbox();
+  Object.keys(q).forEach(k => { if (_syncLibKey(k)) delete q[k]; });
+  _syncWrite(KR_SYNC_OUTBOX, q);
+  try { _safeSetItem(KR_SYNC_SEEN, org.id); } catch (e) {}
+  try { localStorage.removeItem(KR_SYNC_HOLD); } catch (e) {}
+  updateSyncHoldBar();
+  const n = _jobCount(_storeGet('kr_directory'));
+  showToast('Brought ' + _fmtN(n) + ' job' + (n === 1 ? '' : 's') + ' onto this phone. Opening them now.');
+  _rememberScreen();
+  setTimeout(() => location.reload(), 1200);
+}
+// "Keep this phone's": the person means to start again. Asked twice, in plain numbers.
+function syncHoldKeepPhone() {
+  const h = _syncHold();
+  if (!h) return;
+  if (!confirm('Send this phone\'s jobs to your account?\n\nYour account has ' + _fmtN(h.account) + ' jobs. This phone has '
+    + _fmtN(h.phone) + '.\n\nYour account\'s job list will be replaced by this phone\'s.\n\nOnly say OK if you meant to start again.')) return;
+  try { _safeSetItem(KR_SYNC_SEEN, h.org); } catch (e) {}
+  try { localStorage.removeItem(KR_SYNC_HOLD); } catch (e) {}
+  updateSyncHoldBar();
+  syncNow(false).catch(() => {});
+}
+
+// Receiving side. Called with the whole pull, before any of it is applied. Returns the
+// keys to leave alone. Compares with the newest job list in the pull.
+function _syncShrinkCheck(rows) {
+  const out = new Set();
+  try {
+    const d = rows.filter(r => r.key === 'kr_directory').pop();
+    if (!d) return out;
+    const tomb = d.value && typeof d.value === 'object' && d.value.__deleted;
+    if (!tomb && typeof d.value !== 'string') return out;
+    const mineRaw = _storeGet('kr_directory');
+    if (!tomb && mineRaw === d.value) return out;
+    const came = tomb ? 0 : _jobCount(d.value), phone = _jobCount(mineRaw);
+    if (!_jobsFell(phone, came)) return out;
+    const kept = {};
+    rows.forEach(r => { if (_syncLibKey(r.key)) { out.add(r.key); kept[r.key] = r.value; } });
+    // Send this copy's own back up, so the account is whole again for every device.
+    const q = _syncOutbox(), at = Date.now();
+    Object.keys(kept).forEach(k => { if (_storeGet(k) !== null) q[k] = { op: 'set', at }; });
+    _syncWrite(KR_SYNC_OUTBOX, q);
+    _syncWrite(KR_SYNC_SHRINK, { org: currentOrg().id, phone, came, at: new Date().toISOString(), rows: kept });
+    setTimeout(() => { updateSyncHoldBar(); _syncSchedule(3000); }, 0);
+  } catch (e) {}
+  return out;
+}
+// "Use the smaller list": the other device was right (a real clear-out). The refused
+// rows are laid down here and queued, so the account takes the smaller list too.
+function syncShrinkAccept() {
+  const s = _syncShrink();
+  if (!s) return;
+  if (!confirm('Use the smaller job list?\n\nThis device has ' + _fmtN(s.phone) + ' jobs. The other device sent '
+    + _fmtN(s.came) + '.\n\nThis device\'s job list will be replaced by the smaller one, and so will your account\'s.')) return;
+  const q = _syncOutbox(), at = Date.now();
+  _syncApplying = true;
+  try {
+    Object.keys(s.rows || {}).forEach(k => {
+      const v = s.rows[k];
+      const tomb = v && typeof v === 'object' && v.__deleted;
+      if (tomb) { _storeRemove(k); q[k] = { op: 'del', at }; }
+      else if (typeof v === 'string') { _storeSet(k, v); q[k] = { op: 'set', at }; }
+    });
+  } finally { _syncApplying = false; }
+  _syncWrite(KR_SYNC_OUTBOX, q);
+  try { localStorage.removeItem(KR_SYNC_SHRINK); } catch (e) {}
+  updateSyncHoldBar();
+  showToast('Using the smaller job list. Opening it now.');
+  _rememberScreen();
+  setTimeout(() => location.reload(), 1200);
+}
+function syncShrinkKeep() {
+  const s = _syncShrink();
+  try { localStorage.removeItem(KR_SYNC_SHRINK); } catch (e) {}
+  updateSyncHoldBar();
+  showToast(s ? 'Kept your ' + _jobsWord(s.phone) + '.' : 'Kept your job list.');
+}
+// One bar for both questions. Like the backup alarm it can be folded away ("Later"),
+// because a bar that covers the screen must never trap anyone (v409). It comes back
+// at the next open while the question is still open.
+function syncHoldLater() { try { sessionStorage.setItem('kr_sync_hold_later', '1'); } catch (e) {} updateSyncHoldBar(); }
+// ⭐ The bar takes its own room at the top: while it is up, body.gw-topbar pushes every
+// screen and the welcome screens down by its height (CSS beside .screen), so no heading
+// sits under it. It sits BELOW pop-up sheets (z 240 < 300), so it never covers one.
+// Wording is Lincoln's, 3 Dec 2026, with the real counts every time.
+function _jobsWord(n) { return _fmtN(n) + ' job' + (n === 1 ? '' : 's'); }
+function _syncBarRoom(el) {
+  const b = document.body;
+  if (!el) { b.classList.remove('gw-topbar'); b.style.removeProperty('--gw-topbar'); return; }
+  b.style.setProperty('--gw-topbar', (el.offsetTop + el.offsetHeight) + 'px');
+  b.classList.add('gw-topbar');
+}
+function updateSyncHoldBar() {
+  let el = document.getElementById('sync-hold-bar');
+  const h = _syncHold(), s = h ? null : _syncShrink();
+  let later = false; try { later = sessionStorage.getItem('kr_sync_hold_later') === '1'; } catch (e) {}
+  if ((!h && !s) || later) { if (el) el.remove(); _syncBarRoom(null); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sync-hold-bar';
+    el.style.cssText = 'position:fixed;left:0;right:0;max-width:430px;margin:0 auto;z-index:240;padding:11px 16px 12px;'
+      + 'padding-top:calc(11px + env(safe-area-inset-top));'
+      + 'background:#1D4ED8;color:#fff;font-size:14px;font-weight:600;line-height:1.4;box-shadow:0 2px 10px rgba(0,0,0,0.3);';
+    document.body.appendChild(el);
+    if (!window._syncBarResize) {
+      window._syncBarResize = true;
+      window.addEventListener('resize', () => { const e = document.getElementById('sync-hold-bar'); if (e) _syncBarRoom(e); });
+      // The welcome screens are their own layer (#modal-gwo, z 950). Follow it open and shut.
+      const gwo = document.getElementById('modal-gwo');
+      if (gwo && window.MutationObserver) new MutationObserver(() => { if (document.getElementById('sync-hold-bar')) updateSyncHoldBar(); })
+        .observe(gwo, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+  // Under pop-up sheets (300+) in the app; over the welcome layer (950) while it is open,
+  // because the welcome screens make room for it (#gwo-root padding, CSS beside .screen).
+  const gwoOpen = !!(document.getElementById('modal-gwo') || { classList: { contains: () => false } }).classList.contains('open');
+  el.style.zIndex = gwoOpen ? '960' : '240';
+  let top = 0;
+  ['storage-alarm', 'backup-alarm'].forEach(id => { const a = document.getElementById(id); if (a) top += a.offsetHeight; });
+  el.style.top = top + 'px';
+  const btn = (label, fn, solid) => '<span onclick="' + fn + '" style="display:inline-block;margin:8px 8px 0 0;padding:6px 12px;border-radius:8px;cursor:pointer;'
+    + (solid ? 'background:#fff;color:#1D4ED8;font-weight:800;' : 'background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.5);font-weight:700;')
+    + '">' + label + '</span>';
+  el.innerHTML = h
+    ? 'Your account already has ' + _jobsWord(h.account) + '. This phone has ' + _fmtN(h.phone) + '. '
+      + '<span style="font-weight:400;">Nothing has been sent yet.</span><br>'
+      + btn('Bring my ' + _jobsWord(h.account) + ' here', 'syncHoldBring()', true)
+      + btn('Use this phone\'s ' + _jobsWord(h.phone), 'syncHoldKeepPhone()') + btn('Later', 'syncHoldLater()')
+    : 'Another device sent a much smaller job list, ' + _jobsWord(s.came) + ' against your ' + _fmtN(s.phone) + '. '
+      + '<span style="font-weight:400;">Your ' + _jobsWord(s.phone) + ' are safe.</span><br>'
+      + btn('Keep my ' + _jobsWord(s.phone), 'syncShrinkKeep()', true)
+      + btn('Use the ' + _fmtN(s.came) + ' job list', 'syncShrinkAccept()') + btn('Later', 'syncHoldLater()');
+  _syncBarRoom(el);
+}
+
 // ── Push: drain the outbox ───────────────────────────────────────────────────
 async function _syncPush() {
   const org = currentOrg();
@@ -13568,6 +13785,7 @@ async function _syncPull() {
   const mark = localStorage.getItem(KR_SYNC_MARK) || '1970-01-01T00:00:00Z';
   const hydrate = syncHydrateOn();
   let offset = 0, seen = 0, applied = 0, maxMark = mark, failed = false;
+  const all = [];
 
   for (;;) {
     const path = '/rest/v1/kv?select=key,value,updated_at'
@@ -13581,8 +13799,18 @@ async function _syncPull() {
     rows.forEach(r => {
       seen++;
       if (r.updated_at > maxMark) maxMark = r.updated_at;
-      if (!hydrate) return;
+      all.push(r);
+    });
+    if (rows.length < _SYNC_PAGE) break;
+    offset += _SYNC_PAGE;
+  }
+  // v569: the whole pull is read BEFORE any of it is applied, so a job list that has
+  // shrunk can hold back the rest of the library that came with it (see _syncShrinkCheck).
+  if (hydrate) {
+    const refused = _syncShrinkCheck(all);
+    all.forEach(r => {
       if (!_syncEligible(r.key)) return;      // server holding a key we no longer accept
+      if (refused.has(r.key)) return;          // part of a shrunken library: this device keeps its own
       _syncApplying = true;
       try {
         const tomb = r.value && typeof r.value === 'object' && r.value.__deleted;
@@ -13590,8 +13818,6 @@ async function _syncPull() {
         else if (typeof r.value === 'string' && _storeGet(r.key) !== r.value) { _storeSet(r.key, r.value); applied++; }
       } catch (e) { failed = true; } finally { _syncApplying = false; }
     });
-    if (rows.length < _SYNC_PAGE) break;
-    offset += _SYNC_PAGE;
   }
   // ⭐ The watermark only advances when we ACTUALLY APPLIED what we saw. With
   // hydrate off the pull is an observation, not a sync — advancing here would
@@ -13623,13 +13849,22 @@ async function syncNow(quiet) {
     // today, but that is its promise to keep, not ours to depend on.
     try {
       _photoRefsMigrate();   // v445: before anything can send or pull the job photo list
-      pushed = await _syncPush();
-      const caught = await _syncCatchUp();   // v445: stores this phone has only just learned to sync
-      // Send what the catch-up merged BEFORE pulling, or the pull would lay the
-      // server's older copy back over it.
-      if (Object.keys(_syncOutbox()).length) pushed += await _syncPush();
-      pulled = await _syncPull();
-      if (pulled && caught && caught.applied) pulled.applied += caught.applied;
+      // v569: the first time this copy talks to this account, it compares job lists
+      // before sending anything (see _syncFirstContact). While it is asking, or when it
+      // could not look, the job library neither goes up nor comes down. Timesheets
+      // still travel below: they add in by record and can never replace anything.
+      const looked = await _syncFirstContact();
+      if (looked && !_syncHeld()) {
+        pushed = await _syncPush();
+        const caught = await _syncCatchUp();   // v445: stores this phone has only just learned to sync
+        // Send what the catch-up merged BEFORE pulling, or the pull would lay the
+        // server's older copy back over it.
+        if (Object.keys(_syncOutbox()).length) pushed += await _syncPush();
+        pulled = await _syncPull();
+        if (pulled && caught && caught.applied) pulled.applied += caught.applied;
+      } else {
+        pulled = { seen: 0, applied: 0 };
+      }
       // S4 per-record tables ride the same trip. Folded into the same counts so
       // the user sees one "Synced" line, not two competing ones.
       const rec = await _recSyncAll();
@@ -14550,6 +14785,7 @@ function _syncBoot() {
         if (_rb) setTimeout(() => showToast('🤖 Put ' + _rb + ' robot run' + (_rb === 1 ? '' : 's') + ' back'), 2600);
         const _pf = _purgeForeignEntries();
         if (_pf) setTimeout(() => showToast('↩ Moved ' + _pf + ' timesheet' + (_pf === 1 ? '' : 's') + " that weren't yours out of your hours"), 1500);
+        try { updateSyncHoldBar(); } catch (e) {}   // v569: a job-list question still open from last time
         if (isSignedIn()) _syncSchedule(4000);   // after auth/org bootstrap has had a moment
       } catch (e) {}
     });
@@ -14568,7 +14804,8 @@ function renderSyncUI() {
   const st = document.getElementById('sync-state');
   // v546: an error no longer hides how much is still waiting behind it.
   const waitingWords = pend ? _fmtN(pend) + ' change' + (pend === 1 ? '' : 's') + ' waiting to send' : '';
-  if (st) st.textContent = s.lastError ? s.lastError + (pend ? ' ' + waitingWords + '.' : '')
+  if (st && _syncHeld()) { st.textContent = 'Job list not sent yet. Your account has more jobs than this phone.'; }
+  else if (st) st.textContent = s.lastError ? s.lastError + (pend ? ' ' + waitingWords + '.' : '')
     : (pend ? waitingWords : 'Up to date · sent ' + when(s.lastPush));
   // v546: this said timesheets "still stay on this phone until the next stage",
   // written before timesheets synced (v334) and never updated. Plans never sync
