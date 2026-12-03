@@ -4044,7 +4044,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.567';
+const APP_VERSION = '2026-06-21.568';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -5213,7 +5213,7 @@ function gwoRender() {
   let main = '', foot = '';
 
   if (s === 'congrats') {
-    main = `<div class="gwo-hero">${_gwIcon('check')}</div>` + head('Good call. You’re about to find out when your day really ends.', 'Groovework learns how long your work really takes and tells you when you’ll finish.');
+    main = `<div class="gwo-hero">${_gwIcon('check')}</div>` + head('Good call. You’re about to find out when your day really ends.', 'Groovework remembers how long your work really takes and shows you when you’ll finish.');
     foot = btn('Let’s go', 'gwoNext()');
   } else if (s === 'signin') {
     main = `<div class="gwo-hero">${_gwIcon('cloud')}</div>` + head('Save your times as you go', 'Sign in to keep a copy of your times in your account.');
@@ -5222,7 +5222,7 @@ function gwoRender() {
       + `<div class="gwo-link" onclick="gwoNext()">Not now</div>`;
   } else if (s === 'v1' || s === 'v2' || s === 'v3' || s === 'v4') {
     const V = { v1: ['clock', 'Where did the day go?','Guessing how long tasks take is hard for everyone. It’s one of the reasons people feel constantly behind.'],
-                v2: ['play', 'Press start. That’s it.', 'Every job starts with the timer, so Groovework learns how long your work really takes.'],
+                v2: ['play', 'Press start. That’s it.', 'Every job starts with the timer, so Groovework remembers how long your work really takes.'],
                 v3: ['clipboard', 'Today’s run sheet, with a finish time you can trust', 'Once the clock is running, you see what’s left and when you’ll be done.'],
                 v4: ['stopwatch', 'See exactly where your time went', 'Finish the day knowing what you got done.'] }[s];
     main = `<div class="gwo-hero">${_gwIcon(V[0])}</div>` + head(V[1], V[2]);
@@ -9690,7 +9690,7 @@ function renderTaskTrend() {
   const nDays = days.length;
   const nDone = live.length;
   statsEl.innerHTML = nDone === 0
-    ? `<span style="color:#ff9f0a;">${nExcl} excluded</span> · nothing counting yet — this task has no learned time`
+    ? `<span style="color:#ff9f0a;">${nExcl} excluded</span> · Nothing counting yet. This task has no remembered time.`
     : `Done <b style="color:var(--text)">${nDone}×</b>`
       + (nExcl ? ` · <span style="color:#ff9f0a;">${nExcl} excluded</span>` : '')
       + (nDone > nDays ? ` over ${nDays} ${nDays === 1 ? 'day' : 'days'}` : ` on ${nDays} ${nDays === 1 ? 'day' : 'days'}`)
@@ -23366,7 +23366,7 @@ function _sharedPreview() {
   const first = p.tasks.slice(0, 5).map(t => '<div style="font-size:14px;color:var(--text);padding:5px 0;border-bottom:1px solid var(--border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + _escHtml(t) + '</div>').join('')
     + (p.tasks.length > 5 ? '<div style="font-size:12px;color:var(--subtext);padding:6px 0 0;">and ' + (p.tasks.length - 5) + ' more</div>' : '');
   const btns = have
-    ? '<div class="settings-note" style="margin:12px 0 10px;">You already have a job called <b>' + _escHtml(name) + '</b>. Replacing swaps its tasks, batches, steps and guides for the shared version. Your timesheets and your own learned times are kept either way.</div>'
+    ? '<div class="settings-note" style="margin:12px 0 10px;">You already have a job called <b>' + _escHtml(name) + '</b>. Replacing swaps its tasks, batches, steps and guides for the shared version. Your timesheets and your own remembered times are kept either way.</div>'
       + '<button onclick="sharedJobApply(\'both\')" style="' + _shareBtn + 'background:var(--blue-fill);color:#fff;margin-bottom:10px;">Keep both</button>'
       + '<button onclick="sharedJobApply(\'replace\')" style="' + _shareBtn + 'background:none;border:1px solid var(--red);color:var(--red);">Replace mine</button>'
     : '<button onclick="sharedJobApply(\'add\')" style="' + _shareBtn + 'background:var(--blue-fill);color:#fff;margin-top:14px;">Add to my jobs</button>';
