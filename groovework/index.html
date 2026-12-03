@@ -1037,7 +1037,9 @@
   .rsn-line-bar { position: relative; }
   .rsn-marks { position: absolute; top: -3px; bottom: -3px; left: 0; right: 0; pointer-events: none; }
   .rsn-marks i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--rsn-sub); opacity: 0.55; box-shadow: 0 0 0 1.5px var(--rsn-bg); }
-  .rsn-marks i.done { background: var(--rsn-green); opacity: 1; }
+  /* v570, Lincoln 4 Dec 2026: a task ticked in its average or less marks BLUE (was green, and mint
+     in light mode); one that ran over stays orange. */
+  .rsn-marks i.done { background: var(--rsn-blue); opacity: 1; }
   .rsn-marks i.owed { background: var(--rsn-orange); opacity: 1; }
   .rsn-line-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 12px; color: var(--rsn-sub); }
   .rsn-line-brk { color: var(--rsn-orange); font-weight: 600; white-space: nowrap; }
@@ -1054,6 +1056,13 @@
   .rsn-noest.sm { font-size: 13px; padding: 0; }
   .rsn-time i { font-size: 20px; font-style: normal; font-weight: 500; color: var(--rsn-sub); }
   .rsn-tgt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-bottom: 4px; }
+  /* v570: minutes ahead (green) or behind (orange), between the projected finish and the 🎯. */
+  .rsn-ahead { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-bottom: 4px; min-width: 0; text-align: center; line-height: 1.05; }
+  .rsn-ahead-l { font-size: 13px; font-weight: 600; }
+  .rsn-ahead b { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rsn-ahead b.sm, .rsn-ahead b.long { font-size: 17px; }
+  .rsn-ahead.ok { color: var(--rsn-green); }
+  .rsn-ahead.late { color: var(--rsn-orange); }
   .rsn-time2 { display: inline-flex; align-items: baseline; gap: 3px; }
   .rsn-time2 b { font-size: 22px; font-weight: 600; color: var(--rsn-text); }
   .rsn-time2 i { font-size: 13px; font-style: normal; font-weight: 500; color: var(--rsn-sub); }
@@ -1509,7 +1518,7 @@
   body:not(.dark) .rsn-line:not(.over) .rsn-line-track span, body:not(.dark) .rsn-bar:not(.over) span { background-image: linear-gradient(90deg, var(--mint), var(--rsn-blue)); }
   body:not(.dark) .rsn-line-track span { box-shadow: inset 0 0 0 1px var(--navy); }   /* full-size bar only: the 3px slim bar stays edge-free */
   body:not(.dark) .rsn-st.ticked .rsn-cb, body:not(.dark) .pstep-check.done { background: var(--mint); border-color: var(--mint); color: var(--navy); }
-  body:not(.dark) .rsn-marks i.done { background: var(--mint); }
+  body:not(.dark) .rsn-marks i.done { background: var(--rsn-blue); }   /* v570: blue, not mint */
   body:not(.dark) .rsn-fbtn.in, body:not(.dark) .btn-clock-in { background: var(--mint); color: var(--navy); }
   body:not(.dark) button[onclick="plannerClockIn()"] { background: var(--mint) !important; color: var(--navy) !important; }   /* written inline */
 </style>
@@ -4049,7 +4058,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.569';
+const APP_VERSION = '2026-06-21.570';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -28904,6 +28913,19 @@ function _rsRender() {
   const _finBig = _noEst ? '<span class="rsn-noest">Add times to see your finish</span>' : _rsBigTime(_finMs);
   // v512: green on or under the 🎯, orange over it, to the minute shown. No target, no colour.
   const _finCls = (tgt && _finMs) ? (Math.floor(_finMs / 60000) <= Math.floor(tgt / 60000) ? ' ok' : ' late') : '';
+  // ⏱ AHEAD OR BEHIND, IN MINUTES (v570, Lincoln 4 Dec 2026: "It would be very handy to see how
+  // many minutes ahead or behind the user is on a job… If you're ahead, it's green. If you're
+  // behind, it's orange."). The gap between the projected finish and the 🎯, sitting between
+  // the two, counted from the minutes the two times SHOW so 9:11 against 9:19 is always 8m.
+  // Same rule as the colour above: on the minute counts as on time. No target, nothing.
+  let _aheadHtml = '';
+  if (tgt && _finMs) {
+    const _d = Math.floor(tgt / 60000) - Math.floor(_finMs / 60000);   // + ahead, − behind
+    _aheadHtml = `<div class="rsn-ahead ${_d >= 0 ? 'ok' : 'late'}">${_d === 0
+      ? '<b class="sm">On time</b>'
+      : `<div class="rsn-ahead-l">${_d > 0 ? 'Ahead' : 'Behind'}</div><b${Math.abs(_d) >= 60 ? ' class="long"' : ''}>${fmtMin(Math.abs(_d))}</b>`}</div>`;
+    // "long": 1h 05m at full size crowds two 12:58pm times on a 375-wide phone, so past an hour it steps down.
+  }
   // ⚓ RUNNING: the sheet rests with the last finished row and the row you are on sitting
   // straight under the slim bar, so the order and break links scroll away with the list.
   // The move banner and the break-placing cancel stay pinned: while one is in hand you
@@ -28922,7 +28944,7 @@ function _rsRender() {
   // after 10 quiet seconds, or straight away from a tap on the slim bar.
   const head = `<div class="cl-sticky-top rsn-frozen${_rsCollapsed ? ' collapsed' : ''}" id="rs-frozen">${_rsRunTop(null, planning, _finMs, planning ? ctx.startMs : Date.now())}
     <div class="rsn-big"><div class="rsn-fin rsn-fin-tap" onclick="_rsShrink('run-sheet-body')" title="Tap to give the list the whole screen"><div class="rsn-fin-l"><div class="rsn-lab">${_allDone ? 'Finished' : 'Projected finish'}<span class="rsi rsi-chev up"></span></div><div class="rsn-time${_finCls}">${_finBig}</div></div>
-      ${tgt ? `<div class="rsn-tgt">${_rsIcon('dart')}<div class="rsn-time2">${_rsBigTime(tgt)}</div></div>` : ''}</div>
+      ${_aheadHtml}${tgt ? `<div class="rsn-tgt">${_rsIcon('dart')}<div class="rsn-time2">${_rsBigTime(tgt)}</div></div>` : ''}</div>
     ${planning ? '' : _rsLineHtml()}
     ${planning ? `<div class="rsn-count">${_stepsTxt}${_planTotal} · from ${_rsHM(ctx.startMs)}${_brkTxt}</div>`
       : `<div class="rsn-job">${_escHtml(ctx.job)}</div><div class="rsn-count rsn-count-row"><span>${_doneTxt}</span>${_RS_UNDO}</div>${bankedNote}`}</div>
