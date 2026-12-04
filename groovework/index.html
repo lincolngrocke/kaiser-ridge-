@@ -2150,9 +2150,10 @@
         <span style="font-size:18px;"><span data-feature="sheet-link">🔌</span><span data-feature-off="sheet-link" style="display:none;">ℹ️</span></span>
         <div style="flex:1;min-width:0;">
           <div style="font-size:15px;font-weight:600;color:var(--text);"><span data-feature="sheet-link">Connections</span><span data-feature-off="sheet-link" style="display:none;">App version</span></div>
-          <div style="font-size:12px;color:var(--subtext);margin-top:2px;"><span data-feature="sheet-link">Your Google Sheet link. Optional.</span><span data-feature-off="sheet-link" style="display:none;">Check which version you have</span></div>
+          <div style="font-size:12px;color:var(--subtext);margin-top:2px;"><span data-feature="sheet-link">Your Google Sheet link. Optional.</span></div>
         </div>
-        <span id="setgrp-conn-chev" style="color:var(--subtext);font-size:17px;">›</span>
+        <span id="setgrp-conn-ver" data-feature-off="sheet-link" style="display:none;color:var(--subtext);font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;"></span>
+        <span id="setgrp-conn-chev" data-feature="sheet-link" style="color:var(--subtext);font-size:17px;">›</span>
       </div>
       <div id="setgrp-conn" style="display:none;">
     <div data-feature="sheet-link">
@@ -2262,7 +2263,7 @@
          deduction that a state snapshot would have answered in minutes. -->
     <button class="btn-sync" style="background:none; border:1px solid var(--border); color:var(--text); margin-top:8px;" onclick="exportDebugState()">🩺 Export App State for bug reports</button>
     <div style="font-size:12px; color:var(--subtext); line-height:1.5; margin-top:4px;">
-      Snapshot of everything the app knows right now — including the live clock — so a bug can be
+      Snapshot of everything the app knows right now, including the live clock, so a bug can be
       rebuilt exactly. Sign-in tokens and keys are stripped out. Send it with what went wrong.
     </div>
 
@@ -4058,7 +4059,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.571';
+const APP_VERSION = '2026-06-21.572';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -4552,6 +4553,8 @@ function showUpdateBanner(show) {
 
 async function checkForUpdate(manual) {
   const statusEl = document.getElementById('version-status');
+  const verEl = document.getElementById('setgrp-conn-ver');
+  if (verEl) verEl.textContent = APP_VERSION;
   // v571: the iPhone app is updated by the App Store, not by fetching the web page. So it never checks,
   // never shows the update banner or the Force Update button, and the row just says which version it is.
   if (_gwNative()) {
@@ -6526,6 +6529,8 @@ function _computeChecklistDurations(sorted, clockInMs, breaks, outBreaks) {
 // when a new person is deciding whether this app is too much for them.
 let _setGroups = {};
 function toggleSetGroup(id) {
+  // v572: in the iPhone app this row is just "App version" with the number on the right. Nothing opens.
+  if (id === 'conn' && featureHidden('sheet-link')) return;
   const body = document.getElementById('setgrp-' + id), chev = document.getElementById('setgrp-' + id + '-chev');
   if (!body) return;
   _setGroups[id] = !_setGroups[id];
