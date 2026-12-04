@@ -2198,7 +2198,7 @@
     <button class="btn-sync" style="background:#FF3B30; margin-top:8px;" onclick="removeOthersEntries()">🧹 Remove Others' Entries</button>
     <div class="settings-note" style="margin-top:6px;">Cleanup: removes any timesheets on this phone that belong to someone else (wrong name). Keeps all of your own. Doesn't touch the sheet.</div>
     </div><!-- /old-tools -->
-    <button class="btn-sync" style="background:var(--green-fill); margin-top:8px;" onclick="forceAppUpdate()">⟳ Force Update App</button>
+    <button id="force-update-btn" class="btn-sync" style="background:var(--green-fill); margin-top:8px;" onclick="forceAppUpdate()">⟳ Force Update App</button>
     <div id="version-status" style="font-size:13px; color:var(--subtext); margin-top:8px; text-align:center; cursor:pointer;" onclick="checkForUpdate(true)">Checking version…</div>
 
       </div>
@@ -2260,7 +2260,7 @@
     <!-- 🩺 One tap captures the app's whole state for a bug report. Born 12 Aug 2026:
          a field bug (Serene title over Heritage rows) took an hour of dead-end
          deduction that a state snapshot would have answered in minutes. -->
-    <button class="btn-sync" style="background:none; border:1px solid var(--border); color:var(--text); margin-top:8px;" onclick="exportDebugState()">🩺 Export App State — for bug reports</button>
+    <button class="btn-sync" style="background:none; border:1px solid var(--border); color:var(--text); margin-top:8px;" onclick="exportDebugState()">🩺 Export App State for bug reports</button>
     <div style="font-size:12px; color:var(--subtext); line-height:1.5; margin-top:4px;">
       Snapshot of everything the app knows right now — including the live clock — so a bug can be
       rebuilt exactly. Sign-in tokens and keys are stripped out. Send it with what went wrong.
@@ -4058,7 +4058,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.570';
+const APP_VERSION = '2026-06-21.571';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -4552,6 +4552,15 @@ function showUpdateBanner(show) {
 
 async function checkForUpdate(manual) {
   const statusEl = document.getElementById('version-status');
+  // v571: the iPhone app is updated by the App Store, not by fetching the web page. So it never checks,
+  // never shows the update banner or the Force Update button, and the row just says which version it is.
+  if (_gwNative()) {
+    const fb = document.getElementById('force-update-btn');
+    if (fb) fb.style.display = 'none';
+    if (statusEl) { statusEl.textContent = 'Version ' + APP_VERSION; statusEl.onclick = null; statusEl.style.cursor = 'default'; }
+    _updateAvailable = false; showUpdateBanner(false); _lastUpdateCheck = Date.now();
+    return;
+  }
   if (manual && statusEl) statusEl.textContent = 'Checking…';
   try {
     const res = await fetch(appUrlNoCache(), { cache: 'no-store' });
@@ -4563,14 +4572,14 @@ async function checkForUpdate(manual) {
     if (liveVer && liveVer !== APP_VERSION) {
       _updateAvailable = true;
       showUpdateBanner(true);
-      if (statusEl) statusEl.innerHTML = '🔄 Update available (v' + liveVer + ') — tap “Force Update App” above. You’re on v' + APP_VERSION + '.';
+      if (statusEl) statusEl.innerHTML = '🔄 Update available (v' + liveVer + '). Tap “Force Update App” above. You’re on v' + APP_VERSION + '.';
     } else {
       _updateAvailable = false;
       showUpdateBanner(false);
-      if (statusEl) statusEl.textContent = '✓ Up to date — v' + APP_VERSION;
+      if (statusEl) statusEl.textContent = '✓ Up to date. v' + APP_VERSION;
     }
   } catch (e) {
-    if (statusEl) statusEl.textContent = 'Offline — running v' + APP_VERSION;
+    if (statusEl) statusEl.textContent = 'Offline. Running v' + APP_VERSION;
   }
 }
 
@@ -15926,7 +15935,7 @@ function _applyBackupSnapshot(snapshot) {
   // older, smaller backup on purpose would trip the collapse alarm at the next open.
   _storeSet(KR_BACKUP_GOOD, JSON.stringify(Object.assign({ at: new Date().toISOString() }, _backupStatsOf(snapshot.data))));
   _storeRemove(KR_BACKUP_ALARM);
-  showToast('Backup restored — reloading…');
+  showToast('Backup restored. Reloading…');
   setTimeout(() => location.reload(), 900);
 }
 
@@ -16145,7 +16154,7 @@ function undoClockIn() {
   clockState = null;
   _storeRemove('kr_clock');
   renderClockState();
-  showToast('Discarded — restore it from the Clock screen');
+  showToast('Discarded. Restore it from the Clock screen.');
 }
 
 // Bring back an accidentally-discarded running session (kept for 48h)
@@ -16264,7 +16273,7 @@ function updateRestoreClockBanner() {
       const ageH = (Date.now() - new Date(t.discardedAt).getTime()) / 3600000;
       if (ageH <= 48) {
         const elapsedH = (new Date(t.discardedAt).getTime() - t.startMs) / 3600000;
-        el.textContent = '↩ Restore discarded session — ' + elapsedH.toFixed(2) + 'h on ' + (t.task || 'a task') + ' — tap to resume';
+        el.textContent = '↩ Restore discarded session, ' + elapsedH.toFixed(2) + 'h on ' + (t.task || 'a task') + '. Tap to resume.';
         show = true;
       } else {
         _storeRemove('kr_clock_trash'); // expire stale stash
