@@ -4059,7 +4059,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.572';
+const APP_VERSION = '2026-06-21.573';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -19830,10 +19830,12 @@ function _pomoBuzz() {
 // this plays when you come back to it.
 function _pomoChime() {
   const ac = _pomoAudio(); if (!ac) return;
-  // Lincoln set this timer, so like the iPhone's own timer it sounds with the side switch
-  // on silent. Only for the length of the chime, or it would take over his other audio.
+  // 'ambient' so the chime plays over Spotify or YouTube and they keep going. v450 to v572
+  // used 'playback' to sound through the silent switch, but that paused other apps' audio
+  // every time a timer chimed (4 Dec 2026). Trade-off: on silent the chime makes no sound;
+  // the buzz and the Time's up card still come. Back to 'auto' after, so videos are as before.
   const se = navigator.audioSession;
-  try { if (se) { se.type = 'playback'; setTimeout(() => { try { se.type = 'auto'; } catch (e) {} }, 3000); } } catch (e) {}
+  try { if (se) { se.type = 'ambient'; setTimeout(() => { try { se.type = 'auto'; } catch (e) {} }, 3000); } } catch (e) {}
   const t0 = ac.currentTime + 0.05;
   [0, 1.1].forEach(round => [[880, 0], [1175, 0.18], [1568, 0.36]].forEach(([hz, at]) => {
     const o = ac.createOscillator(), g = ac.createGain(), t = t0 + round + at;
