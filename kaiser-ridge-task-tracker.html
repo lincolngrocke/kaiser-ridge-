@@ -4059,7 +4059,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.573';
+const APP_VERSION = '2026-06-21.574';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -29397,8 +29397,27 @@ function _rsRestTop() {
   for (let k = (ni < 0 ? rows.length : ni) - 1; k >= 0; k--) { if (rows[k].dataset.rsDone === '1') { anchor = rows[k]; break; } }
   if (!anchor) anchor = ni < 0 ? rows[rows.length - 1] : rows[ni];
   const sticky = sc.querySelector('.cl-sticky-top');
-  const want = sc.scrollTop + (anchor.getBoundingClientRect().top - sc.getBoundingClientRect().top) - (sticky ? sticky.offsetHeight : 0) - 12;   // v542: room for the card's edge and shadow
+  let want = sc.scrollTop + (anchor.getBoundingClientRect().top - sc.getBoundingClientRect().top) - (sticky ? sticky.offsetHeight : 0) - 12;   // v542: room for the card's edge and shadow
+  // A tall finished row (lots of comments) must not push the row you are on off the screen
+  // (5 Dec 2026). Slide down just enough to show the whole row you are on, never past its top.
+  const now = ni < 0 ? null : rows[ni];
+  if (now && now !== anchor) {
+    const room = sc.clientHeight - (sticky ? sticky.offsetHeight : 0) - 12;
+    const nTop = now.getBoundingClientRect().top - anchor.getBoundingClientRect().top;
+    const over = nTop + now.offsetHeight - room;
+    if (over > 0) want += Math.min(over, nTop);
+  }
   return Math.max(0, Math.min(Math.round(want), sc.scrollHeight - sc.clientHeight));
+}
+// Is the row you are on showing (at least 60px of it, or all of a shorter row)?
+function _rsNowInView() {
+  const sc = document.getElementById('run-sheet-body');
+  const now = sc && sc.querySelector('.rs-row[data-rs-now="1"]');
+  if (!now) return false;
+  const sticky = sc.querySelector('.cl-sticky-top');
+  const b = sc.getBoundingClientRect(), r = now.getBoundingClientRect();
+  const top = b.top + (sticky ? sticky.offsetHeight : 0);
+  return Math.min(r.bottom, b.bottom) - Math.max(r.top, top) >= Math.min(r.height, 60);
 }
 function _rsRestOk() {
   const ctx = _rsCtx();
@@ -29431,7 +29450,7 @@ function _rsRestArm() {
   _rsRestTimer = setTimeout(() => {
     _rsRestTimer = null;
     if (_rsCollapsed && _rsIdleOk()) _rsSetCollapsed(false);   // 🧊 the full top comes back (v497)
-    _rsGoRest(true);
+    if (!_rsNowInView()) _rsGoRest(true);   // you scrolled to the row you are on yourself: stay put (5 Dec 2026)
   }, _RS_REST_MS);
 }
 // Wired once on the scroller. Passive, so it never slows the scroll itself. A
