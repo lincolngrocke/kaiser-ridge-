@@ -463,7 +463,7 @@
   .ts-tk { font-style: normal; font-weight: 600; }
   /* v565: the timesheet's task list as rows: time | task (grey details under it) | minutes. */
   .ts-tasks { margin-top: 2px; }
-  .ts-tl { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.35; }
+  .ts-tl { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.35; }
   .ts-tl:first-child { border-top: none; padding-top: 4px; }
   .ts-tl-t { font-size: 12px; color: var(--subtext); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ts-tl-n { color: var(--text); overflow-wrap: anywhere; }
@@ -4059,7 +4059,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.575';
+const APP_VERSION = '2026-06-21.576';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -10120,6 +10120,98 @@ function _tsPriorAvgMap() {
   _tsEstCache = { rev: _entriesRev, map };
   return map;
 }
+// ↧ A DAY READS THE WAY IT HAPPENED (Lincoln, 6 Dec 2026). Inside a day, earliest at the top
+// and latest at the bottom, at every level: the timesheets, the day card's jobs, each job's
+// times and breaks, the notes, to-dos and tasks. The days themselves keep their order (newest
+// first unless ↕ says oldest). Display only: no time, total, target or history is changed.
+function _tsDayOf(k) { if (!isFinite(k) || k >= Number.MAX_SAFE_INTEGER) return k; const d = new Date(k); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function _tsBrkLabel(breaks) {
+  return _breakRangesLabel(Array.isArray(breaks) ? breaks.slice().sort((a, b) => (new Date(a && a.start).getTime() || 0) - (new Date(b && b.start).getTime() || 0)) : breaks);
+}
+// ⏱ WHEN EACH TASK STARTED. A task's time runs from the tick before it (or the clock-in) to
+// its own tick: the same span _computeChecklistDurations times, walked the same way, so the
+// start shown and the minutes shown always agree. Ticks under _BATCH_WINDOW_MS apart share
+// one span (they were ticked together), and a side task runs from its own `from`.
+// `gaps` = the breaks and side tasks inside a span, i.e. a task done in more than one stretch.
+// `shared` = for tasks ticked together, the minutes they share: each row's own minutes added
+// up, so it always matches the rows on screen. 0 for a task ticked on its own.
+function _tsTaskSpans(e) {
+  const list = Array.isArray(e && e.checklist) ? e.checklist : [];
+  const tOf = d => new Date(d.at).getTime();
+  const sorted = list.filter(d => d && d.item && isFinite(tOf(d))).sort((a, b) => tOf(a) - tOf(b));
+  if (!sorted.length) return [];
+  const ci = _entryClockInEpoch(e);
+  const sides = sorted.filter(d => d.from).map(d => ({ start: new Date(d.from).getTime(), end: tOf(d), kind: 'side', item: d.item })).filter(g => isFinite(g.start) && g.end > g.start);
+  const brks = (Array.isArray(e.breaks) ? e.breaks : []).filter(b => b && b.start && b.end)
+    .map(b => ({ start: new Date(b.start).getTime(), end: new Date(b.end).getTime(), kind: 'break' })).filter(g => isFinite(g.start) && isFinite(g.end) && g.end > g.start);
+  const inSide = t => sides.find(g => t > g.start && t <= g.end) || null;
+  const out = [];
+  let prev = ci != null ? ci : tOf(sorted[0]), sidePrev = -Infinity, i = 0;
+  while (i < sorted.length) {
+    let j = i;
+    const sp = sides.length ? inSide(tOf(sorted[i])) : null;
+    if (!sp && !sorted[i].quick) while (j + 1 < sorted.length && !sorted[j + 1].quick && !(sides.length && inSide(tOf(sorted[j + 1]))) && (tOf(sorted[j + 1]) - tOf(sorted[j])) < _BATCH_WINDOW_MS) j++;
+    const a = sp ? (sidePrev >= sp.start ? sidePrev : sp.start) : prev;
+    const n = j - i + 1, zj = tOf(sorted[j]);
+    const shared = n > 1 ? Math.round(Math.max(0, (zj - a) - _unionOverlapMs([brks, sides], a, zj)) / n / 60000) * n : 0;
+    for (let k = i; k <= j; k++) {
+      const z = tOf(sorted[k]);
+      const gaps = brks.concat(sp ? [] : sides).map(g => ({ start: Math.max(a, g.start), end: Math.min(z, g.end), kind: g.kind, item: g.item }))
+        .filter(g => g.end > g.start).sort((x, y) => x.start - y.start);
+      out.push({ d: sorted[k], start: a, end: z, gaps, shared });
+    }
+    if (sp) sidePrev = tOf(sorted[j]); else prev = tOf(sorted[j]);
+    i = j + 1;
+  }
+  return out;
+}
+// ⏸ A TASK DONE IN MORE THAN ONE STRETCH (Lincoln chose this, 6 Dec 2026): the row keeps its
+// first start and last finish, and each stop inside it gets one grey line, "paused 9:40am –
+// 9:52am · break" or "· Water the garden" for a side task. That is why the span is longer than
+// the minutes. A break taken during a side task is one stop, not two. Display only.
+function _tsPauseLines(span, fmt) {
+  const out = [];
+  ((span && span.gaps) || []).forEach(g => {
+    const lab = g.kind === 'side' ? g.item : 'break', last = out[out.length - 1];
+    if (last && g.start <= last.end) { last.end = Math.max(last.end, g.end); if (last.labs.indexOf(lab) < 0) last.labs.push(lab); }
+    else out.push({ start: g.start, end: g.end, labs: [lab] });
+  });
+  return out.map(p => ({ when: fmt(p.start) + ' – ' + fmt(p.end), what: p.labs.join(', ') }));
+}
+// A timesheet's notes split as _tsNotesSplit does, each part in time order (a line with no
+// time, a typed note, stays first). Each task line is paired with its tick's span by task and
+// lap, in order, as _fitEntryTicksToFinish pairs them, and only when the line's own finish
+// time is that tick's time: a hand-edited line keeps its finish time alone. Tasks sort by
+// when they started. ONE copy, shared by the screen and the PDF.
+function _tsNotesInOrder(e) {
+  const { notes, todos, tasks } = _tsNotesSplit(e.notes);
+  const ci = _entryClockInEpoch(e), ciMin = ci != null ? new Date(ci).getHours() * 60 + new Date(ci).getMinutes() : null;
+  const day0 = _tsDayOf(_entryDateTimeKey(e));
+  const at = l => {
+    const m = /^\s*\[\s*(\d{1,2}):(\d{2})\s*([ap]m)?/i.exec(l);
+    if (!m || !isFinite(day0) || day0 >= Number.MAX_SAFE_INTEGER) return -Infinity;
+    let v = (m[3] ? (+m[1] % 12) + (m[3].toLowerCase() === 'pm' ? 12 : 0) : +m[1]) * 60 + +m[2];
+    if (ciMin != null && v < ciMin - 60) v += 1440;   // after midnight
+    return day0 + v * 60000;
+  };
+  const inOrder = arr => arr.map(l => ({ l, k: at(l) })).sort((a, b) => a.k - b.k).map(x => x.l);
+  const spans = _tsTaskSpans(e), used = new Set();
+  const norm = t => String(t).replace(/\s+/g, '').toLowerCase();
+  const tk = tasks.map(line => {
+    const m = /^\s*\[([^\]]*)\]\s*\((?:\d+h \d+m|\d+m)\)\s*(?:Lap (\d+) · )?(.*)$/.exec(line);
+    let span = null;
+    if (m) {
+      const lap = m[2] || '', rest = m[3];
+      const n = spans.findIndex((sp, x) => !used.has(x) && String(sp.d.rep || sp.d.lap || '') === lap && (rest === sp.d.item || rest.indexOf(sp.d.item + ' — ') === 0));
+      if (n >= 0) {
+        used.add(n);
+        if (norm(m[1]) === norm(new Date(spans[n].end).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true }))) span = spans[n];
+      }
+    }
+    return { line, span, k: span ? span.start : at(line) };
+  }).sort((a, b) => a.k - b.k);
+  return { notes: inOrder(notes), todos: inOrder(todos), tasks: tk };
+}
 // One folded task line → one ROW on the detailed timesheet (v565, Lincoln 3 Dec 2026: "laid
 // out a little bit more organised, a bit easier to read"). The saved line stays exactly as it
 // was ("[10:04 am] (1m) Lap 1 · Task — 2/3 steps: a; b"), the Sheet and the PDF still read it;
@@ -10127,7 +10219,7 @@ function _tsPriorAvgMap() {
 // minutes lined up on the right, and underneath in small grey the lap, the estimate it was up
 // against with how far out (green faster, orange slower), and the steps.
 // `hl` is the search highlighter, applied to the line's own words only.
-function _tsTaskLineHtml(e, line, hl) {
+function _tsTaskLineHtml(e, line, hl, span) {
   const plain = s => hl(_escHtml(s));
   const m = /^\s*\[([^\]]*)\]\s*\((\d+h \d+m|\d+m)\)\s*(?:Lap (\d+) · )?(.*)$/.exec(line);
   if (!m) return `<div class="ts-tl"><span class="ts-tl-t"></span><div class="ts-tl-n">${plain(line.trim())}</div><span></span></div>`;
@@ -10145,8 +10237,11 @@ function _tsTaskLineHtml(e, line, hl) {
     bits.push(`est ${fmtMin(est)}` + (diff === 0 ? '' : ` · <span class="ts-tk ${diff < 0 ? 'on' : 'over'}">${fmtMin(Math.abs(diff))} ${diff < 0 ? 'faster' : 'slower'}</span>`));
   }
   if (steps) bits.push(_txIcon('list') + `${steps.n} of ${steps.of} step${steps.of === '1' ? '' : 's'}`);
-  return `<div class="ts-tl"><span class="ts-tl-t">${_escHtml(time)}</span><div class="ts-tl-main"><div class="ts-tl-n">${plain(name)}</div>`
-    + (bits.length ? `<div class="ts-tl-m">${bits.join(' · ')}</div>` : '')
+  const pauses = _tsPauseLines(span, _fmtClock).map(p => `<div class="ts-tl-m">${_txIcon('pause')}paused ${_escHtml(p.when)} · ${_escHtml(p.what)}</div>`).join('')
+    + (span && span.shared ? `<div class="ts-tl-m">ticked together · ${fmtMin(span.shared)} shared</div>` : '');
+  const when = span ? _escHtml(_fmtClock(span.start)) + ' –<br>' + _escHtml(time) : _escHtml(time);   // start over finish
+  return `<div class="ts-tl"><span class="ts-tl-t">${when}</span><div class="ts-tl-main"><div class="ts-tl-n">${plain(name)}</div>`
+    + (bits.length ? `<div class="ts-tl-m">${bits.join(' · ')}</div>` : '') + pauses
     + (steps && steps.list.length ? `<div class="ts-tl-s">${steps.list.map(plain).join(' · ')}</div>` : '')
     + `</div><span class="ts-tl-d">${_escHtml(m[2])}</span></div>`;
 }
@@ -10215,6 +10310,8 @@ function toggleTsDay(key) {
 }
 // Timesheets gathered by day: the day's total, and one line per job with the same job
 // added together. ONE copy, shared by Daily totals and the PDF, so they always agree.
+// Inside a day, the timesheets and each job's clock-ins run earliest first, and the jobs
+// sit in the order they were first started that day.
 function _tsDays(rows) {
   const days = [], byKey = {};
   rows.forEach(e => {
@@ -10229,6 +10326,12 @@ function _tsDays(rows) {
     const d = _tsTargetDiff(e);
     if (d != null) { job.diff += d; job.hasT = true; day.nT = (day.nT || 0) + 1; day.diff = (day.diff || 0) + d; if (d <= 0) day.nOn = (day.nOn || 0) + 1; }
     day.rows.push(e); day.total += hours;
+  });
+  const byStart = (a, b) => _entryDateTimeKey(a) - _entryDateTimeKey(b);
+  days.forEach(d => {
+    d.rows.sort(byStart);
+    d.jobs.forEach(j => j.sess.sort(byStart));
+    d.jobs.sort((x, y) => byStart(x.sess[0], y.sess[0]));
   });
   return days;
 }
@@ -10257,7 +10360,7 @@ function _tsDayNet(diff) {
 function _tsDaySessHtml(rows) {
   return (rows || []).slice().sort((a, b) => _entryDateTimeKey(a) - _entryDateTimeKey(b)).map(e => {
     const times = (e.clockIn ? formatTimeAmPm(e.clockIn) : '—') + ' – ' + (e.clockOut ? formatTimeAmPm(e.clockOut) : '—');
-    const bMins = Math.round((Number(e.break) || 0) * 60), ranges = _breakRangesLabel(e.breaks);
+    const bMins = Math.round((Number(e.break) || 0) * 60), ranges = _tsBrkLabel(e.breaks);
     if (!(bMins > 0) && !ranges) return `<div class="ts-day-sess">${times} · no breaks</div>`;
     return `<div class="ts-day-sess">${times}</div>`
       + `<div class="ts-day-sess">${_brkIco(false)} ${ranges ? _escHtml(ranges) + ' · ' : ''}${bMins > 0 ? fmtMin(bMins) + ' break' : ''}</div>`;
@@ -10310,8 +10413,12 @@ function renderTimesheets() {
   // Newest at the top by default — sorted by the entry's own work date + clock-in.
   // ↕ Oldest first on request (v442, Lincoln 29 Oct 2026): he copies them onto the
   // billing spreadsheet in date order, top to bottom. The PDF always reads oldest first.
+  // ↧ Newest DAY first, but inside a day earliest first (Lincoln, 6 Dec 2026).
   const _oldestFirst = _tsOrder() === 'oldest';
-  filtered.sort((a, b) => _oldestFirst ? (_entryDateTimeKey(a) - _entryDateTimeKey(b)) : (_entryDateTimeKey(b) - _entryDateTimeKey(a)));
+  filtered.sort((a, b) => {
+    const ka = _entryDateTimeKey(a), kb = _entryDateTimeKey(b);
+    return _oldestFirst ? (ka - kb) : ((_tsDayOf(kb) - _tsDayOf(ka)) || (ka - kb));
+  });
 
   const card = (e, sub) => {
     const tag = e.bot
@@ -10336,13 +10443,13 @@ function renderTimesheets() {
       ${(() => { const df = _tsTargetDiff(e); return df == null ? '' : `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">🎯 ${fmtMin(e.targetMins)} target · ${fmtMin(Math.round(e.durationHours * 60))} actual · ${df === 0 ? '<span class="ts-tgt on">on target</span>' : df < 0 ? `<span class="ts-tgt on">${fmtMin(-df)} ahead</span>` : `<span class="ts-tgt over">${fmtMin(df)} over</span>`}</div>`; })()}
       ${projLabel ? `<div style="font-size:12px;color:var(--blue);margin-top:2px;">📁 ${hl(projLabel)}</div>` : ''}
       ${(e.tool && !featureHidden('equipment')) ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">🔧 ${hl(e.tool)}</div>` : ''}
-      ${e.break > 0 ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">${_brkIco(false)} ${e.break.toFixed(2)}h break${_breakRangesLabel(e.breaks) ? ' · ' + _breakRangesLabel(e.breaks) : ''}</div>` : ''}
+      ${e.break > 0 ? `<div style="font-size:12px;color:var(--subtext);margin-top:2px;">${_brkIco(false)} ${e.break.toFixed(2)}h break${_tsBrkLabel(e.breaks) ? ' · ' + _tsBrkLabel(e.breaks) : ''}</div>` : ''}
       ${(e.pin && e.pin.url && !featureHidden('location')) ? `<a href="${e.pin.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="display:inline-block;font-size:12px;color:var(--blue);text-decoration:none;margin-top:4px;">📍 View location</a>` : ''}
       ${e.notes ? (() => {
-        const { notes, todos, tasks } = _tsNotesSplit(e.notes);
+        const { notes, todos, tasks } = _tsNotesInOrder(e);
         const head = txt => `<div style="font-size:10px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:var(--subtext);opacity:0.7;margin:8px 0 0;">${txt}</div>`;
         const sec = (arr, label) => arr.length ? head(label) + `<div class="ts-entry-note" style="margin-top:2px;">${hl(_escHtml(arr.join('\n')))}</div>` : '';
-        const tsec = tasks.length ? head('Tasks') + `<div class="ts-tasks">${tasks.map(l => _tsTaskLineHtml(e, l, hl)).join('')}</div>` : '';
+        const tsec = tasks.length ? head('Tasks') + `<div class="ts-tasks">${tasks.map(t => _tsTaskLineHtml(e, t.line, hl, t.span)).join('')}</div>` : '';
         const h = sec(notes, 'Notes') + sec(todos, 'To-dos') + tsec;
         return h || `<div class="ts-entry-note">${hl(_escHtml(e.notes))}</div>`;
       })() : ''}
@@ -10565,12 +10672,19 @@ function _tsPdfBuild(list, daily) {
   const NOTE_X = cols.job + 10, NOTE_W = R - NOTE_X, NOTE_SZ = 8.5, NOTE_LH = 11;
   const noteBlocks = e => {
     if (!e.notes) return [];
-    const { notes, todos, tasks } = _tsNotesSplit(e.notes);
+    const { notes, todos, tasks: tk } = _tsNotesInOrder(e);
+    const pdfT = ms => new Date(ms).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', hour12: true });
+    const tasks = [];
+    tk.forEach(t => {
+      tasks.push(t.span ? t.line.replace(/^\s*\[([^\]]*)\]/, '[' + pdfT(t.span.start) + ' – $1]') : t.line);
+      _tsPauseLines(t.span, pdfT).forEach(p => tasks.push('      paused ' + p.when + ' · ' + p.what));
+      if (t.span && t.span.shared) tasks.push('      ticked together · ' + fmtMin(t.span.shared) + ' shared');
+    });
     const out = [];
     [[notes, 'NOTES'], [todos, 'TO-DOS'], [tasks, 'TASKS']].forEach(([arr, lab]) => {
       if (!arr.length) return;
       out.push({ head: lab });
-      arr.forEach(l => _pdfWrap(l.trim(), NOTE_SZ, false, NOTE_W).forEach(w => out.push({ s: w })));
+      arr.forEach(l => { const ind = /^ {6}(paused|ticked together) /.test(l) ? '      ' : ''; _pdfWrap(l.trim(), NOTE_SZ, false, NOTE_W - _pdfWidth(ind, NOTE_SZ, false)).forEach(w => out.push({ s: ind + w })); });
     });
     return out;
   };
