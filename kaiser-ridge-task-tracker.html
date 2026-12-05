@@ -4059,7 +4059,7 @@
 // ════════════════════════════════
 //  APP VERSION  (bump on every deploy — drives the update checker)
 // ════════════════════════════════
-const APP_VERSION = '2026-06-21.574';
+const APP_VERSION = '2026-06-21.575';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  M1 / S2 — ACCOUNTS: auth, orgs and roles
@@ -18253,26 +18253,58 @@ function dirBatchToggleAll() {
   if (shutAll) document.querySelectorAll('#dir-subtask-list [data-batch-hd]').forEach(h => { _dirBatchShut[h.dataset.batchHd] = true; });
   renderDirSubtaskList();
 }
-// Put a task into a batch (or take it out, for the Unbatched heading), and move
-// it to the end of that batch in the job's order so it lands where it was dropped.
-function _dirMoveTaskToBatch(srcIdx, key) {
-  const job = _dirJobName(); if (!job) return false;
+// Put a task into a batch (or take it out, for the Unbatched heading) and place it in
+// the job's order. v575: one function for the drag and for ••• Move to batch.
+//   key    the batch ('__unbatched__' takes it out; undefined = a job with no batches)
+//   anchor the _subtaskItems index it lands beside, with where 'before' | 'after';
+//          null = after the last task already in that batch.
+// Batch membership is metadata only (kr_task_batches[job].items[task text]): the task's
+// name does not change, so its timed history, average, steps, guide and flags stay put.
+// Returns 'batch' when the batch changed, 'order' when only its place did, else false.
+function _dirPlaceTask(srcIdx, key, anchor, where) {
+  const job = _dirJobName();
   const task = _subtaskItems[srcIdx]; if (task == null) return false;
-  const tb = getTaskBatches();
-  const rec = tb[job] || (tb[job] = { order: [], items: {} });
-  rec.items = rec.items || {};
+  let rec = null, changed = false;
   const unbatch = key === '__unbatched__';
-  if (!unbatch && !rec.order.includes(key)) return false;
-  if ((unbatch && rec.items[task] == null) || rec.items[task] === key) return false;   // already there
-  if (unbatch) delete rec.items[task]; else rec.items[task] = key;
-  saveTaskBatches(tb);
-  // Position: after the last task already in that batch, so the job's order agrees.
+  if (key !== undefined) {
+    if (!job) return false;
+    const tb = getTaskBatches();
+    rec = tb[job] || (tb[job] = { order: [], items: {} });
+    rec.items = rec.items || {};
+    if (!unbatch && !rec.order.includes(key)) return false;
+    if (unbatch ? rec.items[task] != null : rec.items[task] !== key) {
+      if (unbatch) delete rec.items[task]; else rec.items[task] = key;
+      // A write is not saved until the write says it is.
+      if (!saveTaskBatches(tb)) { showToast('That move did not save. Please try again.'); return false; }
+      changed = true;
+    }
+  }
   const [moved] = _subtaskItems.splice(srcIdx, 1);
-  let at = -1;
-  _subtaskItems.forEach((t, i) => { if (unbatch ? rec.items[t] == null : rec.items[t] === key) at = i; });
-  _subtaskItems.splice(at >= 0 ? at + 1 : Math.min(srcIdx, _subtaskItems.length), 0, moved);
-  showToast(unbatch ? 'Moved out of its batch' : 'Moved into ' + key);
-  return true;
+  let at = srcIdx;
+  if (anchor != null && anchor !== srcIdx) {
+    const a = anchor > srcIdx ? anchor - 1 : anchor;
+    at = where === 'before' ? a : a + 1;
+  } else if (anchor == null && rec) {
+    let last = -1;
+    _subtaskItems.forEach((t, i) => { if (unbatch ? rec.items[t] == null : rec.items[t] === key) last = i; });
+    at = last >= 0 ? last + 1 : Math.min(srcIdx, _subtaskItems.length);
+  }
+  _subtaskItems.splice(at, 0, moved);
+  if (changed) showToast(unbatch ? 'Moved out of its batch' : 'Moved into ' + key);
+  return changed ? 'batch' : (at !== srcIdx ? 'order' : false);
+}
+function _dirMoveTaskToBatch(srcIdx, key) { return _dirPlaceTask(srcIdx, key, null) === 'batch'; }
+// After a move the row may sit far from where the finger was (batches sort by last
+// done), so the moved row holds blue for 3s and is scrolled into view.
+function _dirFlashTask(task) {
+  const i = _subtaskItems.indexOf(task);
+  const row = i >= 0 ? document.getElementById('strow-' + i) : null;
+  if (!row) return;
+  try { row.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  const old = row.style.background;
+  row.style.transition = 'background 0.4s';
+  row.style.background = 'rgba(37,100,235,0.16)';
+  setTimeout(() => { row.style.background = old; }, 3000);
 }
 // Size each item box to its full wrapped text so long items are fully visible.
 // Guarded: when the editor is still hidden, scrollHeight is 0 — don't collapse
@@ -18419,98 +18451,190 @@ function stSwipeEnd(event) {
   else if (s.moved && dx < -48 && _dirCanHide(s.i)) hideTask(_dirJobName(), _subtaskItems[s.i]);
 }
 
+// ⭐ DRAG A TASK INTO ANY BATCH (v575). Lincoln, 5 Dec 2026: dragging "Build the paywall
+// with Claude" from Beta & review up into iPhone build would not drop there, and no line
+// showed where it would land. Three faults. A drop on a ROW only reordered the hidden task
+// list and never changed the task's batch, so the render put it straight back (only the
+// thin heading strip changed it). The line was worked out from that hidden list's order,
+// which is not the order on screen (batches, then last done), so it pointed somewhere odd
+// or nowhere. And the list could not scroll while a task was held.
+// Now ONE rule, _stDropAt, reads the list as drawn (headings and rows, top to bottom) and
+// says which batch and beside which row. The line, the lit heading and the drop all use it,
+// so the marker cannot point somewhere the drop isn't. Let go between rows, after a batch's
+// last row, on its heading or on an empty batch and the task joins that batch. Near the top
+// or bottom edge of the sheet the list scrolls on its own.
+let _stScrollEl = null, _stLastY = 0, _stAutoRaf = 0, _stHdLit = null;
 function stTouchStart(event, idx) {
   event.preventDefault(); // prevent scroll and blur-on-input from firing
-  _stSrcIdx = idx; _stStartY = event.touches[0].clientY;
+  _stSrcIdx = idx; _stStartY = _stLastY = event.touches[0].clientY;
   _stDragging = false; _stClone = null; _stRects = [];
   document.addEventListener('touchmove', stTouchMove, { passive: false });
   document.addEventListener('touchend', stTouchEnd, { once: true });
   document.addEventListener('touchcancel', stTouchCancel, { once: true });
 }
+function _stFindScroller() {
+  let n = document.getElementById('dir-subtask-list');
+  while (n && n !== document.body) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+    n = n.parentElement;
+  }
+  return null;
+}
+// What decides a row's place inside a batch, read once when a drag starts: the run sheet
+// marks (flagged rows sit first) and when each task was last done (_tickRank, v500).
+// The SAME order the list is drawn in, so the line can say where the task really lands.
+let _stOrd = null;
+function _stOrderInfo() {
+  const jn = _dirJobName();
+  return { rank: jn ? _tickRank(jn) : {}, flags: (jn && !featureHidden('job-flag')) ? _sessionOrGlobalFlags(jn) : {} };
+}
+function _stCmp(o, a, b) {   // a, b: { s: task text, i: index } — renderDirSubtaskList's _display order
+  const fa = !!o.flags[a.s], fb = !!o.flags[b.s];
+  if (fa !== fb) return fa ? -1 : 1;
+  const ra = o.rank[a.s], rb = o.rank[b.s];
+  if (ra && rb) return (rb.day - ra.day) || (ra.first - rb.first) || (a.i - b.i);
+  if (ra || rb) return ra ? -1 : 1;
+  return a.i - b.i;
+}
+// The drop rule. Returns { key, anchor, where, y, hd } or null.
+//   key: the batch it lands in (undefined on a job without batches), anchor/where: the
+//   row it lands beside (null = the end of that batch), y: where the line goes,
+//   hd: that batch's heading, lit while dragging.
+// Two steps. WHICH BATCH is where the finger is: over a heading, that batch; in the gap
+// above a heading, the batch before it; else the batch of the row under the finger.
+// WHERE IN IT follows the list's own order: a task done before (or on the run sheet)
+// sits by its date, so the line goes to that spot wherever the finger is; a task never
+// done sits after the done ones, in the order you put it, so the line follows the finger
+// among those rows only.
+function _stDropAt(y, src) {
+  const list = document.getElementById('dir-subtask-list'); if (!list) return null;
+  const secs = []; let cur = null;
+  list.querySelectorAll('[data-batch-hd], [id^="strow-"]').forEach(el => {
+    if (el.hasAttribute('data-batch-hd')) { cur = { key: el.dataset.batchHd, hd: el, rows: [] }; secs.push(cur); return; }
+    const i = +el.id.slice(6);
+    if (!cur) { cur = { key: undefined, hd: null, rows: [] }; secs.push(cur); }
+    const r = el.getBoundingClientRect();
+    if (i !== src && r.height) cur.rows.push({ i, s: _subtaskItems[i], r });
+  });
+  if (!secs.length) return null;
+  let sec = null, onHd = false;
+  for (const s of secs) if (s.hd) { const h = s.hd.getBoundingClientRect(); if (y >= h.top && y <= h.bottom) { sec = s; onHd = true; break; } }
+  if (!sec) {
+    find: for (let k = 0; k < secs.length; k++) {
+      const s = secs[k];
+      if (s.hd && y < s.hd.getBoundingClientRect().top) { sec = k ? secs[k - 1] : s; if (k) onHd = true; break; }
+      for (const row of s.rows) if (y < row.r.top + row.r.height / 2) { sec = s; break find; }
+    }
+    if (!sec) { sec = secs[secs.length - 1]; onHd = true; }
+  }
+  const o = _stOrd || _stOrderInfo();
+  const me = { s: _subtaskItems[src], i: src };
+  const fixed = !!(o.flags[me.s] || o.rank[me.s]);
+  const out = (anchor, where, lineY) => ({ key: sec.key, anchor, where, y: lineY, hd: sec.hd });
+  const last = sec.rows[sec.rows.length - 1];
+  const atEnd = () => last ? out(null, 'after', last.r.bottom) : out(null, 'after', sec.hd ? sec.hd.getBoundingClientRect().bottom + 2 : null);
+  if (fixed) {
+    const nxt = sec.rows.find(row => _stCmp(o, me, row) < 0);
+    return nxt ? out(nxt.i, 'before', nxt.r.top) : atEnd();
+  }
+  const free = sec.rows.filter(row => !o.flags[row.s] && !o.rank[row.s]);
+  if (!onHd) { const nxt = free.find(row => y < row.r.top + row.r.height / 2); if (nxt) return out(nxt.i, 'before', nxt.r.top); }
+  return atEnd();
+}
+function _stLightHd(h) {
+  if (_stHdLit && _stHdLit !== h) { _stHdLit.style.background = ''; _stHdLit.style.color = ''; }
+  _stHdLit = h || null;
+  if (h) { h.style.background = 'rgba(37,100,235,0.14)'; h.style.color = 'var(--blue)'; }
+}
+function _stShowDrop() {
+  const t = _stDropAt(_stLastY, _stSrcIdx);
+  _stLightHd(t && t.hd);
+  const list = document.getElementById('dir-subtask-list');
+  const box = _stScrollEl ? _stScrollEl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  // A line off the visible part of the sheet is not drawn; the lit heading still says where.
+  if (t && t.y != null && list && t.y >= box.top && t.y <= box.bottom) { const lr = list.getBoundingClientRect(); _dropMark('line', t.y, lr.left, lr.width); }
+  else _dropMarkClear();
+  return t;
+}
+// Near the top or bottom edge, scroll the sheet, faster the closer the finger is.
+function _stAutoTick() {
+  _stAutoRaf = 0;
+  if (!_stDragging) return;
+  const sc = _stScrollEl;
+  if (sc) {
+    const r = sc.getBoundingClientRect();
+    const top = Math.max(r.top, 0), bot = Math.min(r.bottom, window.innerHeight), edge = 72;
+    let v = 0;
+    if (_stLastY < top + edge) v = _stLastY - (top + edge);
+    else if (_stLastY > bot - edge) v = _stLastY - (bot - edge);
+    if (v) {
+      v = Math.max(-16, Math.min(16, Math.round(v / 4) || Math.sign(v)));
+      const was = sc.scrollTop; sc.scrollTop = was + v;
+      if (sc.scrollTop !== was) _stShowDrop();
+    }
+  }
+  _stAutoRaf = requestAnimationFrame(_stAutoTick);
+}
 
 function stTouchMove(event) {
   if (_stSrcIdx === null) return;
   const fingerY = event.touches[0].clientY;
-  const dy = fingerY - _stStartY;
   if (!_stDragging) {
-    if (Math.abs(dy) < 6) return;
-    _stDragging = true;
-    _stRects = _subtaskItems.map((_, i) => {
-      const r = document.getElementById('strow-' + i);
-      return r ? r.getBoundingClientRect() : null;
-    });
+    if (Math.abs(fingerY - _stStartY) < 6) return;
     const row = document.getElementById('strow-' + _stSrcIdx);
     if (!row) return;
+    _stDragging = true;
+    _stScrollEl = _stFindScroller();
+    _stOrd = _stOrderInfo();
     row.style.opacity = '0.3';
     _stClone = document.createElement('div');
     _stClone.textContent = _subtaskItems[_stSrcIdx] || '';
     _stClone.style.cssText = `position:fixed;left:20px;right:20px;background:var(--card);padding:12px 16px;border-radius:12px;font-size:15px;color:var(--text);box-shadow:0 6px 24px rgba(0,0,0,0.18);z-index:999;pointer-events:none;`;
-    _stClone.style.top = (fingerY - 24) + 'px';
+    // Held above the finger, so the line under the finger stays in sight.
+    _stClone.style.top = (fingerY - 64) + 'px';
     document.body.appendChild(_stClone);
     if (navigator.vibrate) navigator.vibrate(30);
+    if (!_stAutoRaf) _stAutoRaf = requestAnimationFrame(_stAutoTick);
   }
   event.preventDefault();
-  if (_stClone) _stClone.style.top = (fingerY - 24) + 'px';
-  _stHoverHd(fingerY);
-  if (_stHdAt(fingerY)) _dropMarkClear(); else _dropLineFor(_stRects, fingerY, _stSrcIdx);   // on a heading, the lit heading is the marker
+  _stLastY = fingerY;
+  if (_stClone) _stClone.style.top = (fingerY - 64) + 'px';
+  _stShowDrop();
 }
-// The batch heading the finger is over while dragging, lit so it reads as a target.
-function _stHdAt(y) {
-  return [...document.querySelectorAll('#dir-subtask-list [data-batch-hd]')].find(h => { const r = h.getBoundingClientRect(); return y >= r.top && y <= r.bottom; }) || null;
-}
-function _stHoverHd(y) {
-  document.querySelectorAll('#dir-subtask-list [data-batch-hd]').forEach(h => { h.style.background = ''; h.style.color = ''; });
-  const h = _stHdAt(y);
-  if (h) { h.style.background = 'rgba(37,100,235,0.14)'; h.style.color = 'var(--blue)'; }
-}
-
-function stTouchCancel() {
+function _stDragDone() {
   document.removeEventListener('touchmove', stTouchMove);
+  document.removeEventListener('touchend', stTouchEnd);
+  document.removeEventListener('touchcancel', stTouchCancel);
+  if (_stAutoRaf) { cancelAnimationFrame(_stAutoRaf); _stAutoRaf = 0; }
   if (_stClone) { _stClone.remove(); _stClone = null; }
   const row = _stSrcIdx !== null ? document.getElementById('strow-' + _stSrcIdx) : null;
   if (row) row.style.opacity = '';
-  _stSrcIdx = null; _stDragging = false; _stRects = [];
+  _stLightHd(null);
+  _dropMarkClear();
+  _stScrollEl = null; _stRects = []; _stOrd = null;
+}
+
+function stTouchCancel() {
+  _stDragDone();
+  _stSrcIdx = null; _stDragging = false;
 }
 
 function stTouchEnd(event) {
-  document.removeEventListener('touchmove', stTouchMove);
-  if (!_stDragging || _stSrcIdx === null) { _stSrcIdx = null; _stDragging = false; return; }
-  const fingerY = event.changedTouches[0].clientY;
-  if (_stClone) { _stClone.remove(); _stClone = null; }
-  const row = document.getElementById('strow-' + _stSrcIdx);
-  if (row) row.style.opacity = '';
-  // Let go on a batch heading: the task joins that batch.
-  const hd = _stHdAt(fingerY);
-  if (hd) {
-    _dirMoveTaskToBatch(_stSrcIdx, hd.dataset.batchHd);
-    _stSrcIdx = null; _stDragging = false; _stRects = [];
-    renderDirSubtaskList();
-    return;
-  }
-  let targetIdx = _stSrcIdx;
-  for (let i = 0; i < _stRects.length; i++) {
-    const rect = _stRects[i];
-    if (!rect) continue;
-    if (fingerY >= rect.top && fingerY <= rect.bottom) { targetIdx = i; break; }
-  }
-  // ⚠️ First and last VISIBLE rows. With batches collapsed most rows are not on
-  // screen and their rect is null; the old code read _stRects[0].top and threw.
-  const _vis = _stRects.map((r, i) => (r ? i : -1)).filter(i => i >= 0);
-  if (_vis.length) {
-    const f = _vis[0], l = _vis[_vis.length - 1];
-    if (fingerY < _stRects[f].top) targetIdx = f;
-    if (fingerY > _stRects[l].bottom) targetIdx = l;
-  }
-  if (targetIdx !== _stSrcIdx) {
-    const [moved] = _subtaskItems.splice(_stSrcIdx, 1);
-    _subtaskItems.splice(targetIdx, 0, moved);
-    // v500: the list sorts by when each task was last done, so a task with a history
-    // goes back to its place. Say why rather than look broken.
-    const _jn = _dirJobName();
-    if (_jn && _tickRank(_jn)[moved]) showToast('Tasks sit in the order they were last done. Drop on a batch heading to move batches.');
-  }
-  _stSrcIdx = null; _stDragging = false; _stRects = [];
+  const was = _stDragging, src = _stSrcIdx;
+  if (was && src !== null && event.changedTouches && event.changedTouches[0]) _stLastY = event.changedTouches[0].clientY;
+  const t = (was && src !== null) ? _stDropAt(_stLastY, src) : null;   // the same rule the line used
+  _stDragDone();
+  _stSrcIdx = null; _stDragging = false;
+  if (!was || src === null) return;
+  const task = _subtaskItems[src];
+  const r = t ? _dirPlaceTask(src, t.key, t.anchor, t.where) : false;
   renderDirSubtaskList();
+  if (r) _dirFlashTask(task);
+  // v500: inside a batch the list sorts by when each task was last done, so a task with a
+  // history goes back to its date's place. Say why rather than look broken.
+  const _jn = _dirJobName();
+  if (r === 'order' && _jn && _tickRank(_jn)[task]) showToast('Tasks sit in the order they were last done.');
 }
 
 let _subtaskPickerTask = ''; // task name the picker is currently scoped to
@@ -19453,9 +19577,10 @@ function removeTodoFromBatch(pinId) {
 // same actions, now with names (progressive disclosure — the row keeps its width
 // for the task text, and new users get words instead of mystery icons). All
 // handlers are INDEX-based — never embed task text in onclick (see v183 lesson).
-let _taskActionIdx = null;
+let _taskActionIdx = null, _taskActionsBatchPick = false;
 function openTaskActions(i) {
   _taskActionIdx = i;
+  _taskActionsBatchPick = false;
   if (!renderTaskActionsSheet()) return;
   openModal('modal-task-actions');
 }
@@ -19472,6 +19597,23 @@ function renderTaskActionsSheet() {
   const remOn = !!(jn && getTaskReminders()[_taskRemKey(jn, s)]);
   const flagged = !!(jn && _sessionOrGlobalFlags(jn)[s]);
   document.getElementById('task-actions-title').textContent = s.length > 80 ? s.slice(0, 80) + '…' : s;
+  // ▣ MOVE TO BATCH (v575): the batches as a list, so a task moves without a drag.
+  // Indexes only in the onclick, never batch names (v183 lesson).
+  const _bRec = (jn && _jobHasBatches(jn)) ? _batchRec(jn) : null;
+  if (_taskActionsBatchPick && _bRec) {
+    const curB = _bRec.items[s];
+    const opt = (n, label, on) => `
+    <div onclick="taskActionBatch(${n})" style="display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--border);cursor:pointer;">
+      <span style="font-size:17px;width:24px;text-align:center;flex-shrink:0;color:var(--blue);">${on ? '✓' : ''}</span>
+      <span style="flex:1;font-size:15px;color:var(--text);${on ? 'font-weight:600;' : ''}">${label}</span>
+    </div>`;
+    document.getElementById('task-actions-list').innerHTML =
+      `<div onclick="_taskActionsBatchPick=false;renderTaskActionsSheet()" style="padding:10px 2px;font-size:15px;color:var(--blue);cursor:pointer;">‹ Back</div>
+       <div style="padding:4px 2px 6px;font-size:13px;font-weight:600;color:var(--subtext);">MOVE TO BATCH</div>` +
+      _bRec.order.map((bn, n) => opt(n, '▣ ' + _escTxt(bn), curB === bn)).join('') +
+      opt(-1, 'Unbatched', curB == null);
+    return true;
+  }
   const row = (act, icon, label, value, danger) => `
     <div onclick="taskActionGo('${act}')" style="display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--border);cursor:pointer;">
       <span style="font-size:17px;width:24px;text-align:center;flex-shrink:0;">${icon}</span>
@@ -19484,6 +19626,7 @@ function renderTaskActionsSheet() {
     // guide keeps its Guide row, so nothing written there is stranded.
     ((hasGuide || !featureHidden('task-guide')) ? row('guide', (_ag && _ag.url) ? '▶️' : '📋', hasGuide ? 'Guide' : 'Add guide', hasGuide ? ((_ag && _ag.url) ? 'Video ✓' : '✓') : '') : '') +
     (hasOrigin ? row('origin', 'ℹ️', 'History (from Inbox)', '') : '') +
+    (_bRec ? row('batch', '▣', 'Move to batch', _escTxt(_bRec.items[s] != null ? _bRec.items[s] : 'Unbatched')) : '') +
     row('type', isRep ? '↻' : '1×', 'Type', _taskTypeLocked(jn, s)
       ? (isRep ? 'Repeatable' : 'Once per run') + ' · change after clock-out'
       : (isRep ? 'Repeatable — tap to make once-per-run' : 'Once per run — tap to make repeatable')) +
@@ -19500,6 +19643,7 @@ function taskActionGo(act) {
   // Type + flag are instant toggles — the sheet stays open and updates in place.
   if (act === 'type') { cycleTaskType(i); renderTaskActionsSheet(); return; }
   if (act === 'flag') { toggleEditorTaskFlag(i); renderTaskActionsSheet(); return; }
+  if (act === 'batch') { _taskActionsBatchPick = true; renderTaskActionsSheet(); return; }
   closeModal('modal-task-actions');
   if (act === 'steps') openSubtaskStepsEditor(s, _dirJobName() || null);
   else if (act === 'guide') openSubtaskGuide(s, _dirJobName() || null);
@@ -19507,6 +19651,22 @@ function taskActionGo(act) {
   else if (act === 'remind') openTaskRemindPicker(i);
   else if (act === 'hide') { if (_dirCanHide(i)) hideTask(_dirJobName(), s); }
   else if (act === 'delete') removeSubtaskItem(i);
+}
+// n = the batch's place in the job's batch order, -1 = Unbatched. The batch opens if it
+// was folded, and the moved row is marked, so you can see where it went.
+function taskActionBatch(n) {
+  const i = _taskActionIdx, jn = _dirJobName();
+  const s = (i != null) ? _subtaskItems[i] : null;
+  const rec = jn ? _batchRec(jn) : null;
+  closeModal('modal-task-actions');
+  if (s == null || !rec) return;
+  const key = n < 0 ? '__unbatched__' : rec.order[n];
+  if (key == null) return;
+  if (n < 0 ? rec.items[s] == null : rec.items[s] === key) { showToast('Already in ' + (n < 0 ? 'Unbatched' : key)); return; }
+  if (_dirPlaceTask(i, key, null) !== 'batch') return;
+  _dirBatchShut[key] = false;
+  renderDirSubtaskList();
+  _dirFlashTask(s);
 }
 // Reference photos on a recurring checklist item (keyed by item text) — shown on
 // the running clock when that task appears. Rides the library so Ethan gets them.
